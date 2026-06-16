@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import type { Service, ServicePayload } from '@/types/service';
 import { P } from './palette';
@@ -65,7 +65,7 @@ function CardView(props: {
   const { service, hovered, isSubmitting } = props;
   const inactive = !service.is_active;
 
-  const anim = useRef(new Animated.Value(0)).current;
+  const [anim] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(anim, {
       toValue: hovered ? 1 : 0,

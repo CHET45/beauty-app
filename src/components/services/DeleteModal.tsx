@@ -29,7 +29,7 @@ export function DeleteModal({ service, isDeleting, error, onConfirm, onCancel }:
           <Text style={styles.title}>Remove Service?</Text>
           <Text style={styles.body}>
             {'This will permanently remove\n'}
-            <Text style={styles.highlight}>"{service?.name}"</Text>
+            <Text style={styles.highlight}>{service?.name}</Text>
             {'\nfrom your catalog. This cannot be undone.'}
           </Text>
 
