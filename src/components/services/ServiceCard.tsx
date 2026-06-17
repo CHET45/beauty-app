@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import type { Service, ServicePayload } from '@/types/service';
-import { P } from './palette';
+import { P } from '@/theme';
+import { Button, GoldSwitch, useElementHover } from '@/components/ui';
 import { ServiceForm } from './ServiceForm';
-import { Button, GoldSwitch, useElementHover } from './ui';
 import { useServiceForm } from './useServiceForm';
 
 type Props = {
@@ -87,12 +87,18 @@ function CardView(props: {
         {service.name}
       </Text>
 
+      {service.description ? (
+        <Text style={view.description} numberOfLines={2}>
+          {service.description}
+        </Text>
+      ) : null}
+
       <View style={view.stats}>
         <Stat label="Duration" value={`${service.duration_minutes} min`} dim={inactive} />
         <View style={view.statSep} />
         <Stat
           label="Price"
-          value={`€${Number(service.price).toFixed(2)}`}
+          value={`EUR ${Number(service.price).toFixed(2)}`}
           dim={inactive}
           accent
         />
@@ -140,6 +146,7 @@ function CardEditor(props: {
   const { service } = props;
   const form = useServiceForm({
     name: service.name,
+    description: service.description ?? '',
     duration: String(service.duration_minutes),
     price: String(service.price),
     isActive: service.is_active,
@@ -162,17 +169,17 @@ function CardEditor(props: {
 
   return (
     <View style={editor.root}>
-      <Text style={editor.title}>Edit Service</Text>
+      <Text style={editor.title}>Editing</Text>
       <ServiceForm form={form} disabled={isSaving} />
       <View style={editor.actions}>
         <Button label="Cancel" variant="ghost" onPress={props.onDone} disabled={isSaving} />
         <Button
-          label="Save Changes"
+          label="Save"
           variant="primary"
           onPress={save}
           disabled={isSaving}
           loading={isSaving}
-          loadingLabel="Saving…"
+          loadingLabel="Saving..."
         />
       </View>
     </View>
@@ -228,6 +235,7 @@ const view = StyleSheet.create({
   pillTextInactive: { color: P.textMuted },
   name: { fontSize: 20, fontWeight: '700', color: P.text, letterSpacing: -0.3 },
   nameInactive: { color: P.textSub },
+  description: { fontSize: 13, color: P.textSub, lineHeight: 19 },
   stats: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   stat: { gap: 2 },
   statLabel: {

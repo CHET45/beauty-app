@@ -10,9 +10,9 @@ import {
   View,
 } from 'react-native';
 import type { ServicePayload } from '@/types/service';
-import { P } from './palette';
+import { P } from '@/theme';
+import { Button, useHover } from '@/components/ui';
 import { ServiceForm } from './ServiceForm';
-import { Button, useHover } from './ui';
 import { useServiceForm } from './useServiceForm';
 
 type Props = {
@@ -56,8 +56,8 @@ export function AddModal({ visible, onClose, onSubmit }: Props) {
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>New Service</Text>
-              <Text style={styles.subtitle}>Add to your salon catalog</Text>
+              <Text style={styles.title}>New service</Text>
+              <Text style={styles.subtitle}>Add it to the salon catalog</Text>
             </View>
             <Pressable
               {...close.hoverProps}
@@ -77,19 +77,19 @@ export function AddModal({ visible, onClose, onSubmit }: Props) {
             <ServiceForm
               form={form}
               disabled={isCreating}
-              activeHint="Visible to clients immediately"
+              activeHint="Visible to customers immediately"
             />
           </ScrollView>
 
           <View style={styles.footer}>
             <Button label="Cancel" variant="ghost" onPress={handleClose} disabled={isCreating} style={styles.cancel} />
             <Button
-              label="Create Service"
+              label="Create"
               variant="primary"
               onPress={handleSubmit}
               disabled={isCreating}
               loading={isCreating}
-              loadingLabel="Creating…"
+              loadingLabel="Creating..."
               style={styles.create}
             />
           </View>

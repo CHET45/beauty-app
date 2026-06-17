@@ -1,117 +1,96 @@
 import { useState } from 'react';
-import {
-  Button,
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { saveAdminToken } from '../../lib/auth';
-
-type LoginResponse = {
-  message: string;
-  token: string;
-  user: {
-    id: number;
-    name: string;
-    email: string;
-    is_admin: boolean;
-  };
-};
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost/api';
+import { adminLogin } from '@/api/auth';
+import { Button, Field } from '@/components/ui';
+import { useAdminAuth } from '@/lib/auth-context';
+import { P } from '@/theme';
 
 export default function AdminLoginScreen() {
   const router = useRouter();
+  const { signIn } = useAdminAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  async function login() {
+  async function submit() {
     if (!email.trim()) {
-      setErrorMessage('Введите email.');
+      setError('Enter your email.');
+      return;
+    }
+    if (!password) {
+      setError('Enter your password.');
       return;
     }
 
-    if (!password.trim()) {
-      setErrorMessage('Введите пароль.');
-      return;
-    }
+    setIsSubmitting(true);
+    setError(null);
 
     try {
-      setIsSubmitting(true);
-      setErrorMessage(null);
-
-      const response = await fetch(`${API_URL}/admin/login`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          password,
-        }),
-      });
-
-      const json = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          json.message ?? `Ошибка логина. HTTP status: ${response.status}`
-        );
-      }
-
-      const typedJson = json as LoginResponse;
-
-      await saveAdminToken(typedJson.token);
-
-      router.replace('/admin/appointments' as any);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Неизвестная ошибка'
-      );
+      const { token } = await adminLogin(email.trim(), password);
+      await signIn(token);
+      router.replace('/admin');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to sign in.');
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  // Submit on Enter, but only when both fields are filled.
+  function submitOnEnter() {
+    if (email.trim() && password && !isSubmitting) {
+      void submit();
     }
   }
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.card}>
-        <Text style={styles.title}>Админ логин</Text>
+        <View style={styles.logo}>
+          <Text style={styles.logoText}>✦</Text>
+        </View>
 
-        {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
+        <View style={styles.heading}>
+          <Text style={styles.title}>Admin dashboard</Text>
+          <Text style={styles.subtitle}>Sign in to manage services and bookings</Text>
+        </View>
 
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={styles.input}
+        <Field
+          label="Email"
           value={email}
           onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
           placeholder="admin@example.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          returnKeyType="next"
+          onSubmitEditing={submitOnEnter}
         />
-
-        <Text style={styles.label}>Пароль</Text>
-        <TextInput
-          style={styles.input}
+        <Field
+          label="Password"
           value={password}
           onChangeText={setPassword}
+          placeholder="••••••••"
           secureTextEntry
-          placeholder="password"
+          returnKeyType="go"
+          onSubmitEditing={submitOnEnter}
         />
 
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
         <Button
-          title={isSubmitting ? 'Входим...' : 'Войти'}
-          onPress={login}
+          label="Sign in"
+          variant="primary"
+          onPress={submit}
           disabled={isSubmitting}
+          loading={isSubmitting}
+          loadingLabel="Signing in..."
+          style={styles.submit}
         />
+
+        <Button label="Back to salon site" variant="ghost" onPress={() => router.replace('/')} />
       </View>
     </SafeAreaView>
   );
@@ -120,32 +99,35 @@ export default function AdminLoginScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    padding: 24,
-    backgroundColor: '#f3f4f6',
+    backgroundColor: P.bg,
     justifyContent: 'center',
+    paddingHorizontal: 24,
   },
   card: {
-    backgroundColor: 'white',
-    padding: 16,
-    borderRadius: 12,
-    gap: 12,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  label: {
-    fontWeight: '600',
-  },
-  input: {
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
+    backgroundColor: P.surface,
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    padding: 10,
-    backgroundColor: 'white',
+    borderColor: P.border,
+    borderRadius: 20,
+    padding: 28,
+    gap: 16,
   },
-  errorText: {
-    color: '#b91c1c',
-    fontWeight: '600',
+  logo: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: P.goldBg,
+    borderWidth: 1,
+    borderColor: 'rgba(201,169,110,0.25)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
+  logoText: { fontSize: 22, color: P.gold },
+  heading: { gap: 4 },
+  title: { fontSize: 22, fontWeight: '800', color: P.text, letterSpacing: -0.4 },
+  subtitle: { fontSize: 14, color: P.textMuted, lineHeight: 20 },
+  error: { fontSize: 13, color: P.danger, fontWeight: '500' },
+  submit: { marginTop: 4 },
 });

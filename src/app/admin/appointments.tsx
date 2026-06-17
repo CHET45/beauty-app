@@ -1,403 +1,524 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Button,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { getAdminAuthHeaders, removeAdminToken } from '../../lib/auth';
+import {
+  deleteAppointment,
+  fetchAppointments,
+  updateAppointmentStatus,
+} from '@/api/appointments';
+import { fetchServices } from '@/api/services';
+import { AdminAuthError } from '@/api/client';
+import { AppointmentCard } from '@/components/AppointmentCard';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { DateRangePicker } from '@/components/DateRangePicker';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { SelectField, type SelectOption } from '@/components/SelectField';
+import { EmptyState, ErrorState, Loading } from '@/components/StateView';
+import { Button, Field, useHover } from '@/components/ui';
+import { STATUS_META, STATUS_ORDER } from '@/lib/status';
+import { useAdminAuth } from '@/lib/auth-context';
+import { P } from '@/theme';
+import type { Appointment, AppointmentStatus } from '@/types/appointment';
+import type { Service } from '@/types/service';
 
-type Service = {
-  id: number;
+const SORT_OPTIONS: SelectOption[] = [
+  { label: 'Soonest first', value: 'soonest' },
+  { label: 'Latest first', value: 'latest' },
+  { label: 'Name A–Z', value: 'name' },
+  { label: 'Status', value: 'status' },
+  { label: 'Recently booked', value: 'recent' },
+];
+
+const SORT_MAP: Record<string, { sort: string; direction: string }> = {
+  soonest: { sort: 'starts_at', direction: 'asc' },
+  latest: { sort: 'starts_at', direction: 'desc' },
+  name: { sort: 'customer_name', direction: 'asc' },
+  status: { sort: 'status', direction: 'asc' },
+  recent: { sort: 'created_at', direction: 'desc' },
+};
+
+const DEFAULT_SORT = 'soonest';
+
+type FilterSnapshot = {
+  status: AppointmentStatus | '';
+  dateFrom: string;
+  dateTo: string;
+  phone: string;
   name: string;
-  duration_minutes: number;
-  price: string;
-  is_active: boolean;
+  serviceId: string;
+  sortKey: string;
 };
 
-type Appointment = {
-  id: number;
-  service_id: number;
-  customer_name: string;
-  customer_phone: string;
-  starts_at: string;
-  ends_at: string;
-  status: string;
-  notes: string | null;
-  service?: Service;
+const EMPTY_FILTERS: FilterSnapshot = {
+  status: '',
+  dateFrom: '',
+  dateTo: '',
+  phone: '',
+  name: '',
+  serviceId: '',
+  sortKey: DEFAULT_SORT,
 };
-
-type AppointmentsResponse = {
-  data: Appointment[];
-};
-
-type AppointmentResponse = {
-  message?: string;
-  data: Appointment;
-};
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost/api';
 
 export default function AdminAppointmentsScreen() {
   const router = useRouter();
+  const { signOut } = useAdminAuth();
+
+  const [statusFilter, setStatusFilter] = useState<AppointmentStatus | ''>('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [phoneFilter, setPhoneFilter] = useState('');
+  const [nameFilter, setNameFilter] = useState('');
+  const [serviceFilter, setServiceFilter] = useState('');
+  const [sortKey, setSortKey] = useState(DEFAULT_SORT);
+  const [services, setServices] = useState<Service[]>([]);
 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [date, setDate] = useState('');
-
   const [isLoading, setIsLoading] = useState(true);
-  const [isChanging, setIsChanging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const [message, setMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actioningId, setActioningId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Appointment | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const redirectToLogin = useCallback(async () => {
-    await removeAdminToken();
-    router.replace('/admin/login' as any);
-  }, [router]);
+  const handleAuthError = useCallback(
+    (e: unknown): boolean => {
+      if (e instanceof AdminAuthError) {
+        void signOut();
+        return true;
+      }
+      return false;
+    },
+    [signOut],
+  );
 
-  async function logout() {
-    const authHeaders = await getAdminAuthHeaders();
-
-    if (authHeaders) {
-      await fetch(`${API_URL}/admin/logout`, {
-        method: 'POST',
-        headers: authHeaders,
-      }).catch(() => undefined);
-    }
-
-    await redirectToLogin();
-  }
-
-  const loadAppointments = useCallback(async () => {
-    try {
+  const load = useCallback(
+    async (f: FilterSnapshot) => {
       setIsLoading(true);
-      setErrorMessage(null);
-      setMessage(null);
-
-      const authHeaders = await getAdminAuthHeaders();
-
-      if (!authHeaders) {
-        router.replace('/admin/login' as any);
-        return;
+      setError(null);
+      setActionError(null);
+      try {
+        const order = SORT_MAP[f.sortKey] ?? SORT_MAP[DEFAULT_SORT];
+        const data = await fetchAppointments({
+          status: f.status || undefined,
+          date_from: f.dateFrom || undefined,
+          date_to: f.dateTo || undefined,
+          phone: f.phone.trim() || undefined,
+          name: f.name.trim() || undefined,
+          service_id: f.serviceId ? Number(f.serviceId) : undefined,
+          sort: order.sort,
+          direction: order.direction,
+        });
+        setAppointments(data);
+      } catch (e) {
+        if (handleAuthError(e)) return;
+        setError(e instanceof Error ? e.message : 'Failed to load bookings.');
+      } finally {
+        setIsLoading(false);
       }
-
-      const params = new URLSearchParams();
-
-      if (date.trim()) {
-        params.set('date', date.trim());
-      }
-
-      const queryString = params.toString();
-      const url = queryString
-        ? `${API_URL}/admin/appointments?${queryString}`
-        : `${API_URL}/admin/appointments`;
-
-      const response = await fetch(url, {
-        headers: authHeaders,
-      });
-
-      if (response.status === 401 || response.status === 403) {
-        await redirectToLogin();
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          `Ошибка загрузки записей. HTTP status: ${response.status}`
-        );
-      }
-
-      const json: AppointmentsResponse = await response.json();
-
-      setAppointments(json.data);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Неизвестная ошибка'
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [date, redirectToLogin, router]);
-
-  async function updateStatus(appointmentId: number, status: string) {
-    try {
-      setIsChanging(true);
-      setErrorMessage(null);
-      setMessage(null);
-
-      const authHeaders = await getAdminAuthHeaders();
-
-      if (!authHeaders) {
-        router.replace('/admin/login' as any);
-        return;
-      }
-
-      const response = await fetch(
-        `${API_URL}/admin/appointments/${appointmentId}/status`,
-        {
-          method: 'PATCH',
-          headers: {
-            ...authHeaders,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ status }),
-        }
-      );
-
-      if (response.status === 401 || response.status === 403) {
-        await redirectToLogin();
-        return;
-      }
-
-      const json: AppointmentResponse | { message?: string } =
-        await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          json.message ??
-            `Ошибка изменения статуса. HTTP status: ${response.status}`
-        );
-      }
-
-      setMessage('Статус обновлен.');
-      await loadAppointments();
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Неизвестная ошибка'
-      );
-    } finally {
-      setIsChanging(false);
-    }
-  }
-
-  async function deleteAppointment(appointmentId: number) {
-    try {
-      setIsChanging(true);
-      setErrorMessage(null);
-      setMessage(null);
-
-      const authHeaders = await getAdminAuthHeaders();
-
-      if (!authHeaders) {
-        router.replace('/admin/login' as any);
-        return;
-      }
-
-      const response = await fetch(
-        `${API_URL}/admin/appointments/${appointmentId}`,
-        {
-          method: 'DELETE',
-          headers: authHeaders,
-        }
-      );
-
-      if (response.status === 401 || response.status === 403) {
-        await redirectToLogin();
-        return;
-      }
-
-      const json = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          json.message ?? `Ошибка удаления. HTTP status: ${response.status}`
-        );
-      }
-
-      setMessage('Запись удалена.');
-      await loadAppointments();
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Неизвестная ошибка'
-      );
-    } finally {
-      setIsChanging(false);
-    }
-  }
+    },
+    [handleAuthError],
+  );
 
   useEffect(() => {
-    void loadAppointments();
-  }, [loadAppointments]);
+    void load(EMPTY_FILTERS);
+  }, [load]);
+
+  // Populate the service filter dropdown. A failure here is non-fatal.
+  useEffect(() => {
+    fetchServices()
+      .then(setServices)
+      .catch((e) => {
+        handleAuthError(e);
+      });
+  }, [handleAuthError]);
+
+  function currentFilters(overrides?: Partial<FilterSnapshot>): FilterSnapshot {
+    return {
+      status: statusFilter,
+      dateFrom,
+      dateTo,
+      phone: phoneFilter,
+      name: nameFilter,
+      serviceId: serviceFilter,
+      sortKey,
+      ...overrides,
+    };
+  }
+
+  // Discrete controls (chips, dropdowns) apply immediately; text/date wait for Apply.
+  function selectStatus(status: AppointmentStatus | '') {
+    setStatusFilter(status);
+    void load(currentFilters({ status }));
+  }
+
+  function selectService(serviceId: string) {
+    setServiceFilter(serviceId);
+    void load(currentFilters({ serviceId }));
+  }
+
+  function selectSort(key: string) {
+    setSortKey(key);
+    void load(currentFilters({ sortKey: key }));
+  }
+
+  function applyFilters() {
+    void load(currentFilters());
+  }
+
+  function resetFilters() {
+    setStatusFilter('');
+    setDateFrom('');
+    setDateTo('');
+    setPhoneFilter('');
+    setNameFilter('');
+    setServiceFilter('');
+    setSortKey(DEFAULT_SORT);
+    void load(EMPTY_FILTERS);
+  }
+
+  async function changeStatus(appointment: Appointment, status: AppointmentStatus) {
+    setActioningId(appointment.id);
+    setActionError(null);
+    try {
+      const updated = await updateAppointmentStatus(appointment.id, status);
+      setAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    } catch (e) {
+      if (handleAuthError(e)) return;
+      setActionError(e instanceof Error ? e.message : 'Failed to update status.');
+    } finally {
+      setActioningId(null);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    setActionError(null);
+    try {
+      await deleteAppointment(deleteTarget.id);
+      setAppointments((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch (e) {
+      if (handleAuthError(e)) return;
+      setActionError(e instanceof Error ? e.message : 'Failed to delete booking.');
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  const serviceOptions: SelectOption[] = [
+    { label: 'All services', value: '' },
+    ...services.map((s) => ({ label: s.name, value: String(s.id) })),
+  ];
 
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Админ: записи клиентов</Text>
+      <View style={styles.inner}>
+        <ScreenHeader
+          title="Bookings"
+          subtitle="Customer requests"
+          onBack={() => router.replace('/admin')}
+        />
 
-        <Button title="Выйти" onPress={logout} />
+        <FilterBar
+          status={statusFilter}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          phone={phoneFilter}
+          name={nameFilter}
+          serviceId={serviceFilter}
+          sortKey={sortKey}
+          serviceOptions={serviceOptions}
+          onSelectStatus={selectStatus}
+          onChangeDateRange={(from, to) => {
+            setDateFrom(from);
+            setDateTo(to);
+          }}
+          onChangePhone={setPhoneFilter}
+          onChangeName={setNameFilter}
+          onSelectService={selectService}
+          onSelectSort={selectSort}
+          onApply={applyFilters}
+          onReset={resetFilters}
+        />
 
-        {message && <Text style={styles.successText}>{message}</Text>}
-        {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
+        {actionError ? <Text style={styles.actionError}>{actionError}</Text> : null}
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Фильтр</Text>
-
-          <Text style={styles.label}>Дата</Text>
-          <TextInput
-            style={styles.input}
-            value={date}
-            onChangeText={setDate}
-            placeholder="YYYY-MM-DD или пусто для всех"
+        {isLoading ? (
+          <Loading label="Loading bookings..." />
+        ) : error ? (
+          <ErrorState message={error} onRetry={applyFilters} />
+        ) : (
+          <FlatList
+            data={appointments}
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            ListHeaderComponent={
+              appointments.length > 0 ? (
+                <Text style={styles.resultCount}>
+                  {appointments.length} {appointments.length === 1 ? 'booking' : 'bookings'}
+                </Text>
+              ) : null
+            }
+            ListEmptyComponent={
+              <EmptyState
+                icon="◷"
+                title="No bookings"
+                subtitle="There are no bookings for the selected filters."
+              />
+            }
+            renderItem={({ item }) => (
+              <AppointmentCard
+                appointment={item}
+                showCustomer
+                footer={
+                  <AppointmentActions
+                    appointment={item}
+                    busy={actioningId === item.id}
+                    onChangeStatus={changeStatus}
+                    onDelete={() => setDeleteTarget(item)}
+                  />
+                }
+              />
+            )}
           />
+        )}
+      </View>
 
-          <View style={styles.buttonGroup}>
-            <Button
-              title="Загрузить"
-              onPress={loadAppointments}
-              disabled={isLoading}
-            />
-
-            <Button
-              title="Сбросить дату"
-              onPress={() => {
-                setDate('');
-              }}
-            />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Список записей</Text>
-
-          {isLoading ? (
-            <View style={styles.loadingRow}>
-              <ActivityIndicator />
-              <Text>Загружаем записи...</Text>
-            </View>
-          ) : appointments.length === 0 ? (
-            <Text style={styles.mutedText}>Записей нет.</Text>
-          ) : (
-            <View style={styles.appointmentList}>
-              {appointments.map((appointment) => (
-                <View key={appointment.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>
-                    {appointment.service?.name ??
-                      `Услуга #${appointment.service_id}`}
-                  </Text>
-
-                  <Text>Клиент: {appointment.customer_name}</Text>
-                  <Text>Телефон: {appointment.customer_phone}</Text>
-                  <Text>Начало: {appointment.starts_at}</Text>
-                  <Text>Конец: {appointment.ends_at}</Text>
-                  <Text>Статус: {appointment.status}</Text>
-
-                  {appointment.notes && (
-                    <Text>Заметки: {appointment.notes}</Text>
-                  )}
-
-                  <View style={styles.buttonGroup}>
-                    <Button
-                      title="Pending"
-                      onPress={() => updateStatus(appointment.id, 'pending')}
-                      disabled={isChanging || appointment.status === 'pending'}
-                    />
-
-                    <Button
-                      title="Confirm"
-                      onPress={() =>
-                        updateStatus(appointment.id, 'confirmed')
-                      }
-                      disabled={
-                        isChanging || appointment.status === 'confirmed'
-                      }
-                    />
-
-                    <Button
-                      title="Cancel"
-                      onPress={() =>
-                        updateStatus(appointment.id, 'cancelled')
-                      }
-                      disabled={
-                        isChanging || appointment.status === 'cancelled'
-                      }
-                    />
-
-                    <Button
-                      title="Delete"
-                      onPress={() => deleteAppointment(appointment.id)}
-                      disabled={isChanging}
-                    />
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-      </ScrollView>
+      <ConfirmModal
+        visible={deleteTarget !== null}
+        title="Delete booking?"
+        message={
+          deleteTarget
+            ? `"${deleteTarget.customer_name}" will be deleted permanently.`
+            : ''
+        }
+        confirmLabel="Delete"
+        confirmingLabel="Deleting..."
+        loading={isDeleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </SafeAreaView>
   );
 }
 
+function FilterBar({
+  status,
+  dateFrom,
+  dateTo,
+  phone,
+  name,
+  serviceId,
+  sortKey,
+  serviceOptions,
+  onSelectStatus,
+  onChangeDateRange,
+  onChangePhone,
+  onChangeName,
+  onSelectService,
+  onSelectSort,
+  onApply,
+  onReset,
+}: {
+  status: AppointmentStatus | '';
+  dateFrom: string;
+  dateTo: string;
+  phone: string;
+  name: string;
+  serviceId: string;
+  sortKey: string;
+  serviceOptions: SelectOption[];
+  onSelectStatus: (status: AppointmentStatus | '') => void;
+  onChangeDateRange: (from: string, to: string) => void;
+  onChangePhone: (value: string) => void;
+  onChangeName: (value: string) => void;
+  onSelectService: (value: string) => void;
+  onSelectSort: (value: string) => void;
+  onApply: () => void;
+  onReset: () => void;
+}) {
+  return (
+    <View style={styles.filterCard}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        <FilterChip label="All" active={status === ''} onPress={() => onSelectStatus('')} />
+        {STATUS_ORDER.map((s) => (
+          <FilterChip
+            key={s}
+            label={STATUS_META[s].label}
+            active={status === s}
+            color={STATUS_META[s].color}
+            onPress={() => onSelectStatus(s)}
+          />
+        ))}
+      </ScrollView>
+
+      <View style={styles.filterRow}>
+        <Field
+          label="Name"
+          value={name}
+          onChangeText={onChangeName}
+          placeholder="Customer name"
+          returnKeyType="search"
+          onSubmitEditing={onApply}
+          style={styles.filterField}
+        />
+        <View style={styles.filterGap} />
+        <Field
+          label="Phone"
+          value={phone}
+          onChangeText={onChangePhone}
+          placeholder="20 000 000"
+          keyboardType="phone-pad"
+          returnKeyType="search"
+          onSubmitEditing={onApply}
+          style={styles.filterField}
+        />
+      </View>
+
+      <View style={styles.filterRow}>
+        <SelectField
+          label="Service"
+          value={serviceId}
+          options={serviceOptions}
+          placeholder="All services"
+          onChange={onSelectService}
+          style={styles.filterField}
+        />
+        <View style={styles.filterGap} />
+        <SelectField
+          label="Sort by"
+          value={sortKey}
+          options={SORT_OPTIONS}
+          onChange={onSelectSort}
+          style={styles.filterField}
+        />
+      </View>
+
+      <DateRangePicker
+        label="Date range"
+        from={dateFrom}
+        to={dateTo}
+        onChange={onChangeDateRange}
+      />
+
+      <View style={styles.filterActions}>
+        <Button label="Reset" variant="ghost" compact onPress={onReset} style={styles.filterBtn} />
+        <Button label="Apply" variant="primary" compact onPress={onApply} style={styles.filterBtn} />
+      </View>
+    </View>
+  );
+}
+
+function FilterChip({
+  label,
+  active,
+  color,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  color?: string;
+  onPress: () => void;
+}) {
+  const { hovered, hoverProps } = useHover();
+  return (
+    <Pressable
+      {...hoverProps}
+      onPress={onPress}
+      style={[styles.chip, (active || hovered) && styles.chipActive]}
+    >
+      <Text style={[styles.chipText, active && { color: color ?? P.gold }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function AppointmentActions({
+  appointment,
+  busy,
+  onChangeStatus,
+  onDelete,
+}: {
+  appointment: Appointment;
+  busy: boolean;
+  onChangeStatus: (appointment: Appointment, status: AppointmentStatus) => void;
+  onDelete: () => void;
+}) {
+  return (
+    <View style={styles.actions}>
+      <View style={styles.statusButtons}>
+        {STATUS_ORDER.map((s) => (
+          <Button
+            key={s}
+            label={STATUS_META[s].label}
+            variant={appointment.status === s ? 'goldGhost' : 'ghost'}
+            compact
+            disabled={busy || appointment.status === s}
+            onPress={() => onChangeStatus(appointment, s)}
+          />
+        ))}
+      </View>
+      <Button label="Delete" variant="danger" compact onPress={onDelete} disabled={busy} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: {
+  screen: { flex: 1, backgroundColor: P.bg },
+  inner: {
     flex: 1,
-    backgroundColor: '#f3f4f6',
+    width: '100%',
+    maxWidth: 820,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 32,
   },
-  content: {
-    padding: 24,
-    gap: 16,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  section: {
-    backgroundColor: 'white',
+  filterCard: {
+    backgroundColor: P.surface,
+    borderWidth: 1,
+    borderColor: P.border,
+    borderRadius: 16,
     padding: 16,
-    borderRadius: 12,
-    gap: 12,
+    gap: 14,
+    marginBottom: 16,
   },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  label: {
-    fontWeight: '600',
-  },
-  input: {
+  chipRow: { gap: 8, paddingVertical: 2 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    padding: 10,
-    backgroundColor: 'white',
+    borderColor: P.border,
+    backgroundColor: P.bg,
   },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  appointmentList: {
-    gap: 12,
-  },
-  card: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 10,
-    padding: 12,
-    gap: 4,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  buttonGroup: {
-    marginTop: 8,
-    gap: 8,
-  },
-  mutedText: {
-    color: '#6b7280',
-  },
-  errorText: {
-    color: '#b91c1c',
+  chipActive: { borderColor: P.borderHover, backgroundColor: P.surfaceHover },
+  chipText: { fontSize: 13, fontWeight: '600', color: P.textSub },
+  filterRow: { flexDirection: 'row' },
+  filterField: { flex: 1 },
+  filterGap: { width: 12 },
+  filterActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
+  filterBtn: { minWidth: 110 },
+
+  resultCount: {
+    fontSize: 12,
     fontWeight: '600',
+    color: P.textMuted,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    marginBottom: 12,
   },
-  successText: {
-    color: '#166534',
-    fontWeight: '600',
+  actionError: { fontSize: 13, color: P.danger, fontWeight: '500', marginBottom: 12 },
+  list: { paddingBottom: 48 },
+  separator: { height: 12 },
+
+  actions: {
+    gap: 10,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: P.border,
   },
+  statusButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

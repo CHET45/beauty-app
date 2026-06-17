@@ -1,29 +1,26 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { FlatList, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import {
-  ActivityIndicator,
-  FlatList,
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import {
-  AdminAuthError,
   createService,
   deleteServiceById,
   fetchServices,
   updateService,
 } from '@/api/services';
+import { AdminAuthError } from '@/api/client';
+import { ConfirmModal } from '@/components/ConfirmModal';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { AddModal } from '@/components/services/AddModal';
-import { DeleteModal } from '@/components/services/DeleteModal';
-import { P } from '@/components/services/palette';
 import { ServiceCard } from '@/components/services/ServiceCard';
-import { Button } from '@/components/services/ui';
+import { EmptyState, ErrorState, Loading } from '@/components/StateView';
+import { Button } from '@/components/ui';
+import { useAdminAuth } from '@/lib/auth-context';
+import { P } from '@/theme';
 import type { Service, ServicePayload } from '@/types/service';
-import { useRouter } from 'expo-router';
 
-export default function ServicesScreen() {
+export default function AdminServicesScreen() {
   const router = useRouter();
+  const { signOut } = useAdminAuth();
 
   const [services, setServices] = useState<Service[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -34,22 +31,29 @@ export default function ServicesScreen() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const handleAuthError = useCallback(
+    (e: unknown): boolean => {
+      if (e instanceof AdminAuthError) {
+        void signOut();
+        return true;
+      }
+      return false;
+    },
+    [signOut],
+  );
+
   const load = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
     try {
       setServices(await fetchServices());
     } catch (e) {
-      if (e instanceof AdminAuthError) {
-        router.replace('/admin/login' as any);
-        return;
-      }
-
+      if (handleAuthError(e)) return;
       setLoadError(e instanceof Error ? e.message : 'Failed to load services.');
     } finally {
       setIsLoading(false);
     }
-  }, [router]);
+  }, [handleAuthError]);
 
   useEffect(() => {
     void load();
@@ -79,6 +83,7 @@ export default function ServicesScreen() {
     async (service: Service) => {
       await handleUpdate(service.id, {
         name: service.name,
+        description: service.description,
         duration_minutes: service.duration_minutes,
         price: Number(service.price),
         is_active: !service.is_active,
@@ -96,11 +101,12 @@ export default function ServicesScreen() {
       setServices((prev) => prev.filter((s) => s.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : 'Failed to remove service.');
+      if (handleAuthError(e)) return;
+      setDeleteError(e instanceof Error ? e.message : 'Failed to delete service.');
     } finally {
       setIsDeleting(false);
     }
-  }, [deleteTarget]);
+  }, [deleteTarget, handleAuthError]);
 
   const closeDeleteModal = useCallback(() => {
     setDeleteTarget(null);
@@ -112,24 +118,21 @@ export default function ServicesScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.inner}>
-        <Header onAdd={() => setShowAddModal(true)} />
+        <ScreenHeader
+          title="Services"
+          subtitle="Salon service catalog"
+          onBack={() => router.replace('/admin')}
+          right={<Button label="Add" variant="goldGhost" leftGlyph="+" onPress={() => setShowAddModal(true)} />}
+        />
 
         {!isLoading && loadError === null && services.length > 0 ? (
           <StatsBar total={services.length} active={activeCount} />
         ) : null}
 
         {isLoading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={P.gold} />
-            <Text style={styles.loadingText}>Loading services…</Text>
-          </View>
+          <Loading label="Loading services..." />
         ) : loadError !== null ? (
-          <View style={styles.center}>
-            <Text style={styles.errorIcon}>⚠</Text>
-            <Text style={styles.errorTitle}>Something went wrong</Text>
-            <Text style={styles.errorText}>{loadError}</Text>
-            <Button label="Try Again" variant="ghost" onPress={load} style={styles.spacedBtn} />
-          </View>
+          <ErrorState message={loadError} onRetry={load} />
         ) : (
           <FlatList
             data={services}
@@ -137,7 +140,20 @@ export default function ServicesScreen() {
             contentContainerStyle={styles.list}
             showsVerticalScrollIndicator={false}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
-            ListEmptyComponent={<EmptyState onAdd={() => setShowAddModal(true)} />}
+            ListEmptyComponent={
+              <EmptyState
+                title="No services yet"
+                subtitle="Add the first service to start building the catalog."
+                action={
+                  <Button
+                    label="Add service"
+                    variant="goldGhost"
+                    leftGlyph="+"
+                    onPress={() => setShowAddModal(true)}
+                  />
+                }
+              />
+            }
             renderItem={({ item }) => (
               <ServiceCard
                 service={item}
@@ -151,9 +167,17 @@ export default function ServicesScreen() {
         )}
       </View>
 
-      <DeleteModal
-        service={deleteTarget}
-        isDeleting={isDeleting}
+      <ConfirmModal
+        visible={deleteTarget !== null}
+        title="Delete service?"
+        message={
+          deleteTarget
+            ? `"${deleteTarget.name}" will be deleted permanently.`
+            : ''
+        }
+        confirmLabel="Delete"
+        confirmingLabel="Deleting..."
+        loading={isDeleting}
         error={deleteError}
         onConfirm={handleConfirmDelete}
         onCancel={closeDeleteModal}
@@ -165,23 +189,6 @@ export default function ServicesScreen() {
         onSubmit={handleCreate}
       />
     </SafeAreaView>
-  );
-}
-
-function Header({ onAdd }: { onAdd: () => void }) {
-  return (
-    <View style={styles.header}>
-      <View style={styles.headerLeft}>
-        <View style={styles.logoMark}>
-          <Text style={styles.logoMarkText}>✦</Text>
-        </View>
-        <View>
-          <Text style={styles.headerTitle}>Services</Text>
-          <Text style={styles.headerSub}>Salon service catalog</Text>
-        </View>
-      </View>
-      <Button label="Add Service" variant="goldGhost" leftGlyph="+" onPress={onAdd} />
-    </View>
   );
 }
 
@@ -206,23 +213,6 @@ function Stat({ value, label, color }: { value: number; label: string; color?: s
   );
 }
 
-function EmptyState({ onAdd }: { onAdd: () => void }) {
-  return (
-    <View style={styles.empty}>
-      <Text style={styles.emptyIcon}>✦</Text>
-      <Text style={styles.emptyTitle}>No services yet</Text>
-      <Text style={styles.emptySub}>Add your first service to build your catalog</Text>
-      <Button
-        label="Add First Service"
-        variant="goldGhost"
-        leftGlyph="+"
-        onPress={onAdd}
-        style={styles.spacedBtn}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg },
   inner: {
@@ -233,28 +223,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 32,
   },
-
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  logoMark: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: P.goldBg,
-    borderWidth: 1,
-    borderColor: 'rgba(201,169,110,0.25)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  logoMarkText: { fontSize: 18, color: P.gold },
-  headerTitle: { fontSize: 26, fontWeight: '800', color: P.text, letterSpacing: -0.5 },
-  headerSub: { fontSize: 13, color: P.textMuted, marginTop: 1, letterSpacing: 0.2 },
-
   statsBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -276,25 +244,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   statDivider: { width: 1, height: 32, backgroundColor: P.border },
-
   list: { paddingBottom: 48 },
   separator: { height: 10 },
-
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    paddingBottom: 60,
-  },
-  loadingText: { fontSize: 14, color: P.textMuted, marginTop: 4 },
-  errorIcon: { fontSize: 32, color: P.danger },
-  errorTitle: { fontSize: 16, fontWeight: '700', color: P.text },
-  errorText: { fontSize: 13, color: P.textMuted, textAlign: 'center' },
-  spacedBtn: { marginTop: 8 },
-
-  empty: { alignItems: 'center', paddingVertical: 80, gap: 12 },
-  emptyIcon: { fontSize: 36, color: P.goldDim, marginBottom: 4 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: P.textSub },
-  emptySub: { fontSize: 14, color: P.textMuted, textAlign: 'center' },
 });

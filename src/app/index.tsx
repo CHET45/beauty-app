@@ -1,428 +1,158 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Button,
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { fetchActiveServices } from '@/api/services';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { EmptyState, ErrorState, Loading } from '@/components/StateView';
+import { Button, useHover } from '@/components/ui';
+import { formatDuration, formatPrice } from '@/lib/format';
+import { P } from '@/theme';
+import type { Service } from '@/types/service';
 
-type Service = {
-  id: number;
-  name: string;
-  duration_minutes: number;
-  price: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-};
+export default function HomeScreen() {
+  const router = useRouter();
 
-type Slot = {
-  time: string;
-  starts_at: string;
-  ends_at: string;
-  available: boolean;
-};
-
-type ServicesResponse = {
-  data: Service[];
-};
-
-type AvailableSlotsResponse = {
-  data: {
-    date: string;
-    service: Service;
-    slots: Slot[];
-  };
-};
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost/api';
-
-export default function BookingScreen() {
   const [services, setServices] = useState<Service[]>([]);
-  const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const [date, setDate] = useState('2026-06-20');
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
-
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-
-  const [isLoadingServices, setIsLoadingServices] = useState(true);
-  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const [message, setMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const loadServices = useCallback(async () => {
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-      setIsLoadingServices(true);
-      setErrorMessage(null);
-
-      const response = await fetch(`${API_URL}/services`);
-
-      if (!response.ok) {
-        throw new Error(`Ошибка загрузки услуг. HTTP status: ${response.status}`);
-      }
-
-      const json: ServicesResponse = await response.json();
-
-      const activeServices = json.data.filter((service) => service.is_active);
-
-      setServices(activeServices);
-
-      setSelectedServiceId((current) => current ?? activeServices[0]?.id ?? null);
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Неизвестная ошибка');
+      setServices(await fetchActiveServices());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load services.');
     } finally {
-      setIsLoadingServices(false);
+      setIsLoading(false);
     }
   }, []);
 
-  async function loadAvailableSlots() {
-    if (!selectedServiceId) {
-      setErrorMessage('Выберите услугу.');
-      return;
-    }
-
-    if (!date.trim()) {
-      setErrorMessage('Введите дату.');
-      return;
-    }
-
-    try {
-      setIsLoadingSlots(true);
-      setErrorMessage(null);
-      setMessage(null);
-      setSelectedSlot(null);
-
-      const params = new URLSearchParams({
-        service_id: String(selectedServiceId),
-        date: date.trim(),
-      });
-
-      const response = await fetch(`${API_URL}/available-slots?${params.toString()}`);
-
-      if (!response.ok) {
-        throw new Error(`Ошибка загрузки слотов. HTTP status: ${response.status}`);
-      }
-
-      const json: AvailableSlotsResponse = await response.json();
-
-      setSlots(json.data.slots);
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Неизвестная ошибка');
-    } finally {
-      setIsLoadingSlots(false);
-    }
-  }
-
-  function validateBookingForm() {
-    if (!selectedServiceId) {
-      return 'Выберите услугу.';
-    }
-
-    if (!selectedSlot) {
-      return 'Выберите свободное время.';
-    }
-
-    if (!customerName.trim()) {
-      return 'Введите имя.';
-    }
-
-    if (!customerPhone.trim()) {
-      return 'Введите телефон.';
-    }
-
-    return null;
-  }
-
-  async function createAppointment() {
-    const validationError = validateBookingForm();
-
-    if (validationError) {
-      setErrorMessage(validationError);
-      return;
-    }
-
-    try {
-      setIsSubmitting(true);
-      setErrorMessage(null);
-      setMessage(null);
-
-      const response = await fetch(`${API_URL}/appointments`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          service_id: selectedServiceId,
-          customer_name: customerName.trim(),
-          customer_phone: customerPhone.trim(),
-          starts_at: selectedSlot?.starts_at,
-        }),
-      });
-
-      const json = await response.json();
-
-      if (!response.ok) {
-        throw new Error(json.message ?? `Ошибка записи. HTTP status: ${response.status}`);
-      }
-
-      setMessage('Запись создана.');
-      setCustomerName('');
-      setCustomerPhone('');
-      setSelectedSlot(null);
-
-      await loadAvailableSlots();
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Неизвестная ошибка');
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
   useEffect(() => {
-    void loadServices();
-  }, [loadServices]);
-
-  const selectedService = services.find((service) => service.id === selectedServiceId);
+    void load();
+  }, [load]);
 
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Запись в салон</Text>
+      <View style={styles.inner}>
+        <ScreenHeader
+          title="Beauty Salon"
+          subtitle="Choose a service and book online"
+          right={
+            <Button
+              label="My bookings"
+              variant="ghost"
+              compact
+              onPress={() => router.push('/my-bookings')}
+            />
+          }
+        />
 
-        {message && <Text style={styles.successText}>{message}</Text>}
-        {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>1. Выберите услугу</Text>
-
-          {isLoadingServices ? (
-            <View style={styles.loadingRow}>
-              <ActivityIndicator />
-              <Text>Загружаем услуги...</Text>
-            </View>
-          ) : (
-            <View style={styles.optionList}>
-              {services.map((service) => {
-                const isSelected = service.id === selectedServiceId;
-
-                return (
-                  <Pressable
-                    key={service.id}
-                    style={[styles.optionCard, isSelected && styles.selectedCard]}
-                    onPress={() => {
-                      setSelectedServiceId(service.id);
-                      setSlots([]);
-                      setSelectedSlot(null);
-                    }}
-                  >
-                    <Text style={styles.optionTitle}>{service.name}</Text>
-                    <Text>{service.duration_minutes} мин.</Text>
-                    <Text>{service.price} €</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>2. Выберите дату</Text>
-
-          <Text style={styles.label}>Дата</Text>
-          <TextInput
-            style={styles.input}
-            value={date}
-            onChangeText={(value) => {
-              setDate(value);
-              setSlots([]);
-              setSelectedSlot(null);
-            }}
-            placeholder="YYYY-MM-DD"
+        {isLoading ? (
+          <Loading label="Loading services..." />
+        ) : error ? (
+          <ErrorState message={error} onRetry={load} />
+        ) : (
+          <FlatList
+            data={services}
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            ListEmptyComponent={
+              <EmptyState title="No services yet" subtitle="Check back soon. The catalog will be available shortly." />
+            }
+            ListFooterComponent={<AdminLink onPress={() => router.push('/admin/login')} />}
+            renderItem={({ item }) => (
+              <ServiceBrowseCard
+                service={item}
+                onBook={() => router.push({ pathname: '/book', params: { serviceId: String(item.id) } })}
+              />
+            )}
           />
-
-          <Button
-            title={isLoadingSlots ? 'Загружаем...' : 'Показать свободное время'}
-            onPress={loadAvailableSlots}
-            disabled={isLoadingSlots || !selectedServiceId}
-          />
-
-          {selectedService && (
-            <Text style={styles.mutedText}>
-              Выбрана услуга: {selectedService.name}, {selectedService.duration_minutes} мин.
-            </Text>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>3. Выберите время</Text>
-
-          {isLoadingSlots ? (
-            <View style={styles.loadingRow}>
-              <ActivityIndicator />
-              <Text>Загружаем времена...</Text>
-            </View>
-          ) : (
-            <View style={styles.slotGrid}>
-              {slots.length === 0 && (
-                <Text style={styles.mutedText}>Сначала загрузите свободное время.</Text>
-              )}
-
-              {slots.map((slot) => {
-                const isSelected = selectedSlot?.starts_at === slot.starts_at;
-
-                return (
-                  <Pressable
-                    key={slot.starts_at}
-                    disabled={!slot.available}
-                    onPress={() => setSelectedSlot(slot)}
-                    style={[
-                      styles.slotButton,
-                      !slot.available && styles.unavailableSlot,
-                      isSelected && styles.selectedSlot,
-                    ]}
-                  >
-                    <Text style={!slot.available ? styles.unavailableSlotText : undefined}>
-                      {slot.time}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>4. Ваши данные</Text>
-
-          <Text style={styles.label}>Имя</Text>
-          <TextInput
-            style={styles.input}
-            value={customerName}
-            onChangeText={setCustomerName}
-            placeholder="Например: Anna"
-          />
-
-          <Text style={styles.label}>Телефон</Text>
-          <TextInput
-            style={styles.input}
-            value={customerPhone}
-            onChangeText={setCustomerPhone}
-            placeholder="+37111111111"
-            keyboardType="phone-pad"
-          />
-
-          <Button
-            title={isSubmitting ? 'Создаем запись...' : 'Записаться'}
-            onPress={createAppointment}
-            disabled={isSubmitting}
-          />
-        </View>
-
-      </ScrollView>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
+function ServiceBrowseCard({ service, onBook }: { service: Service; onBook: () => void }) {
+  const { hovered, hoverProps } = useHover();
+
+  return (
+    <Pressable {...hoverProps} onPress={onBook} style={[styles.card, hovered && styles.cardHover]}>
+      <Text style={styles.cardName}>{service.name}</Text>
+      {service.description ? (
+        <Text style={styles.cardDesc} numberOfLines={2}>{service.description}</Text>
+      ) : null}
+
+      <View style={styles.cardMeta}>
+        <View>
+          <Text style={styles.metaLabel}>Duration</Text>
+          <Text style={styles.metaValue}>{formatDuration(service.duration_minutes)}</Text>
+        </View>
+        <View style={styles.metaSep} />
+        <View>
+          <Text style={styles.metaLabel}>Price</Text>
+          <Text style={styles.metaPrice}>{formatPrice(service.price)}</Text>
+        </View>
+        <View style={styles.flex} />
+        <Text style={styles.bookHint}>Book</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function AdminLink({ onPress }: { onPress: () => void }) {
+  const { hovered, hoverProps } = useHover();
+  return (
+    <Pressable {...hoverProps} onPress={onPress} style={styles.adminLink}>
+      <Text style={[styles.adminLinkText, hovered && styles.adminLinkTextHover]}>
+        Admin dashboard
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: {
+  screen: { flex: 1, backgroundColor: P.bg },
+  inner: {
     flex: 1,
-    backgroundColor: '#f3f4f6',
+    width: '100%',
+    maxWidth: 820,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 32,
   },
-  content: {
-    padding: 24,
-    gap: 16,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  section: {
-    backgroundColor: 'white',
-    padding: 16,
-    borderRadius: 12,
-    gap: 12,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  label: {
-    fontWeight: '600',
-  },
-  input: {
+  list: { paddingBottom: 48 },
+  separator: { height: 12 },
+
+  card: {
+    backgroundColor: P.surface,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    padding: 10,
-    backgroundColor: 'white',
-  },
-  optionList: {
+    borderColor: P.border,
+    padding: 20,
     gap: 10,
   },
-  optionCard: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 10,
-    padding: 12,
+  cardHover: { backgroundColor: P.surfaceHover, borderColor: P.borderHover },
+  cardName: { fontSize: 19, fontWeight: '700', color: P.text, letterSpacing: -0.3 },
+  cardDesc: { fontSize: 14, color: P.textSub, lineHeight: 20 },
+  cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
+  metaLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: P.textMuted,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
-  selectedCard: {
-    borderColor: '#111827',
-    backgroundColor: '#e5e7eb',
-  },
-  optionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  slotGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  slotButton: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    backgroundColor: 'white',
-  },
-  selectedSlot: {
-    borderColor: '#111827',
-    backgroundColor: '#e5e7eb',
-  },
-  unavailableSlot: {
-    backgroundColor: '#f3f4f6',
-    borderColor: '#e5e7eb',
-  },
-  unavailableSlotText: {
-    color: '#9ca3af',
-    textDecorationLine: 'line-through',
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  mutedText: {
-    color: '#6b7280',
-  },
-  errorText: {
-    color: '#b91c1c',
-    fontWeight: '600',
-  },
-  successText: {
-    color: '#166534',
-    fontWeight: '600',
-  },
+  metaValue: { fontSize: 15, fontWeight: '600', color: P.textSub, marginTop: 2 },
+  metaPrice: { fontSize: 18, fontWeight: '700', color: P.gold, marginTop: 1, letterSpacing: -0.2 },
+  metaSep: { width: 1, height: 28, backgroundColor: P.border },
+  flex: { flex: 1 },
+  bookHint: { fontSize: 14, fontWeight: '600', color: P.gold },
+
+  adminLink: { alignItems: 'center', paddingVertical: 24 },
+  adminLinkText: { fontSize: 13, color: P.textMuted, letterSpacing: 0.3 },
+  adminLinkTextHover: { color: P.textSub },
 });

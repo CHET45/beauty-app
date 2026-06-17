@@ -7,11 +7,12 @@ import {
   Text,
   TextInput,
   View,
+  type KeyboardTypeOptions,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { P } from './palette';
+import { P } from '@/theme';
 
 // RN's TextStyle has no `outlineStyle`; cast once here to drop the web focus ring.
 export const noOutline = (Platform.OS === 'web'
@@ -77,21 +78,31 @@ export function Field(props: {
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
-  keyboardType?: 'default' | 'numeric' | 'decimal-pad';
+  keyboardType?: KeyboardTypeOptions;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  secureTextEntry?: boolean;
+  multiline?: boolean;
   editable?: boolean;
+  onSubmitEditing?: () => void;
+  returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
   style?: StyleProp<ViewStyle>;
 }) {
   return (
     <View style={props.style}>
       <Text style={fieldStyles.label}>{props.label}</Text>
       <TextInput
-        style={[fieldStyles.input, noOutline]}
+        style={[fieldStyles.input, props.multiline && fieldStyles.multiline, noOutline]}
         value={props.value}
         onChangeText={props.onChangeText}
         placeholder={props.placeholder}
         placeholderTextColor={P.textMuted}
         keyboardType={props.keyboardType ?? 'default'}
+        autoCapitalize={props.autoCapitalize}
+        secureTextEntry={props.secureTextEntry}
+        multiline={props.multiline}
         editable={props.editable ?? true}
+        onSubmitEditing={props.onSubmitEditing}
+        returnKeyType={props.returnKeyType}
       />
     </View>
   );
@@ -115,6 +126,10 @@ const fieldStyles = StyleSheet.create({
     paddingVertical: 11,
     color: P.text,
     fontSize: 15,
+  },
+  multiline: {
+    minHeight: 80,
+    textAlignVertical: 'top',
   },
 });
 
@@ -162,7 +177,7 @@ export function Button(props: {
     <Pressable
       {...hoverProps}
       onPress={props.onPress}
-      disabled={props.disabled}
+      disabled={props.disabled || props.loading}
       style={[
         buttonStyles.base,
         props.compact && buttonStyles.compact,

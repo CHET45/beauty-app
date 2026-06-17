@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Field, GoldSwitch } from './ui';
-import { P } from './palette';
+import { Field, GoldSwitch } from '@/components/ui';
+import { P } from '@/theme';
 import type { ServiceForm as ServiceFormController } from './useServiceForm';
 
 export function ServiceForm(props: {
@@ -17,7 +17,16 @@ export function ServiceForm(props: {
         label="Name"
         value={values.name}
         onChangeText={set.name}
-        placeholder="e.g. Haircut & Styling"
+        placeholder="Example: Women's haircut"
+        editable={!props.disabled}
+      />
+
+      <Field
+        label="Description"
+        value={values.description}
+        onChangeText={set.description}
+        placeholder="Short service description (optional)"
+        multiline
         editable={!props.disabled}
       />
 
@@ -33,7 +42,7 @@ export function ServiceForm(props: {
         />
         <View style={styles.gap} />
         <Field
-          label="Price (€)"
+          label="Price (EUR)"
           value={values.price}
           onChangeText={set.price}
           placeholder="0.00"
