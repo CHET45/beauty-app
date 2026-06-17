@@ -8,7 +8,6 @@ type SlotsResponse = {
   slots: Slot[];
 };
 
-// Public booking flow.
 export async function fetchAvailableSlots(serviceId: number, date: string): Promise<SlotsResponse> {
   const json = await publicFetch<{ data: SlotsResponse }>('/available-slots', {
     query: { service_id: serviceId, date },
@@ -34,7 +33,6 @@ export async function fetchAppointmentsByPhone(
   return json.data;
 }
 
-// Admin management.
 export type AppointmentFilters = {
   date?: string;
   date_from?: string;

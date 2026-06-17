@@ -5,7 +5,6 @@ export type Country = {
   flag: string;
 };
 
-// Latvia first — it is the default. The rest is a pragmatic list of common codes.
 export const COUNTRIES: Country[] = [
   { name: 'Latvia', iso: 'LV', dial: '+371', flag: '🇱🇻' },
   { name: 'Lithuania', iso: 'LT', dial: '+370', flag: '🇱🇹' },
@@ -53,7 +52,6 @@ export function findCountryByDial(dial: string): Country | undefined {
   return COUNTRIES.find((c) => c.dial === dial);
 }
 
-// Split a stored/combined number (e.g. "+371 20000000") into a dial code and the local part.
 export function splitPhone(full: string): { dial: string; number: string } {
   const trimmed = (full ?? '').replace(/\s+/g, '');
   const match = [...COUNTRIES]

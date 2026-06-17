@@ -3,8 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { P } from '@/theme';
 
-// Circular SVG flags from the open-source `circle-flags` set, served via jsDelivr.
-// They are already round by design; the wrapper just guarantees a clean crop.
 const FLAG_BASE = 'https://cdn.jsdelivr.net/gh/HatScripts/circle-flags/flags';
 
 export function Flag({ iso, size = 22 }: { iso: string; size?: number }) {

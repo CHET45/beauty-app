@@ -32,9 +32,8 @@ export function useHover() {
   return { hovered, hoverProps };
 }
 
-// Native `mouseenter`/`mouseleave` instead of RNW Pressable hover: the latter forces
-// `contain: true`, which force-ends a parent's hover when a child Pressable is hovered
-// (flicker). `mouseleave` ignores moves onto descendants, so the card's actions stay reachable.
+// Uses native mouseenter/mouseleave: RNW Pressable hover flickers when a child
+// Pressable is hovered, whereas mouseleave ignores moves onto descendants.
 export function useElementHover() {
   const ref = useRef<View>(null);
   const [hovered, setHovered] = useState(Platform.OS !== 'web');

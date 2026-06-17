@@ -29,7 +29,7 @@ export default function AdminLoginScreen() {
     setError(null);
 
     try {
-      const { token } = await adminLogin(email.trim(), password);
+      const token = await adminLogin(email.trim(), password);
       await signIn(token);
       router.replace('/admin');
     } catch (e) {
@@ -39,7 +39,6 @@ export default function AdminLoginScreen() {
     }
   }
 
-  // Submit on Enter, but only when both fields are filled.
   function submitOnEnter() {
     if (email.trim() && password && !isSubmitting) {
       void submit();

@@ -124,7 +124,6 @@ export default function AdminAppointmentsScreen() {
     void load(EMPTY_FILTERS);
   }, [load]);
 
-  // Populate the service filter dropdown. A failure here is non-fatal.
   useEffect(() => {
     fetchServices()
       .then(setServices)
@@ -146,7 +145,6 @@ export default function AdminAppointmentsScreen() {
     };
   }
 
-  // Discrete controls (chips, dropdowns) apply immediately; text/date wait for Apply.
   function selectStatus(status: AppointmentStatus | '') {
     setStatusFilter(status);
     void load(currentFilters({ status }));

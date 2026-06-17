@@ -1,17 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui';
+import { MONTHS, MONTHS_SHORT } from '@/lib/format';
 import { P } from '@/theme';
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const MONTHS_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-// Monday-first week (European / Latvia convention).
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 const pad = (n: number) => `${n}`.padStart(2, '0');
@@ -34,7 +26,6 @@ function rangeLabel(from: string, to: string) {
   return `${shortLabel(from)} – ${shortLabel(to)}`;
 }
 
-// Cells for a month grid, Monday-first, padded with nulls to full weeks.
 function monthCells(year: number, month: number): (number | null)[] {
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7; // Mon=0..Sun=6
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -61,7 +52,6 @@ export function DateRangePicker({
   const [open, setOpen] = useState(false);
   const value = rangeLabel(from, to);
 
-  // The visible month: anchor on the current selection, else today.
   const initial = from ? parseKey(from) : { y: new Date().getFullYear(), m: new Date().getMonth() };
   const [view, setView] = useState({ year: initial.y, month: initial.m });
 

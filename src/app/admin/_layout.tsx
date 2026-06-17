@@ -8,7 +8,6 @@ export default function AdminLayout() {
   const segments = useSegments();
   const onLogin = segments[segments.length - 1] === 'login';
 
-  // Block everything until the stored token has been resolved.
   if (isLoading) {
     return (
       <View style={styles.loader}>
@@ -17,12 +16,10 @@ export default function AdminLayout() {
     );
   }
 
-  // Not authenticated: never mount a protected screen, redirect to login first.
   if (!token && !onLogin) {
     return <Redirect href="/admin/login" />;
   }
 
-  // Already authenticated: keep the login screen out of reach.
   if (token && onLogin) {
     return <Redirect href="/admin" />;
   }

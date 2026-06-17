@@ -1,9 +1,9 @@
-const MONTHS_GENITIVE = [
+export const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-const MONTHS_SHORT = [
+export const MONTHS_SHORT = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
@@ -23,9 +23,8 @@ export function formatDuration(minutes: number): string {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-// ISO timestamps from the API carry the salon timezone offset. We read the
-// wall-clock parts directly so the displayed time matches what was booked,
-// regardless of the device's timezone.
+// Read the wall-clock parts straight from the ISO string so the displayed time
+// matches what was booked in the salon timezone, ignoring the device timezone.
 function parseIso(iso: string) {
   const [date, time = ''] = iso.split('T');
   const [year, month, day] = date.split('-').map(Number);
@@ -40,7 +39,7 @@ export function formatTime(iso: string): string {
 
 export function formatDate(iso: string): string {
   const { year, month, day } = parseIso(iso);
-  return `${MONTHS_GENITIVE[month - 1]} ${day}, ${year}`;
+  return `${MONTHS[month - 1]} ${day}, ${year}`;
 }
 
 export function formatDateTime(iso: string): string {
