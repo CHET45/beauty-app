@@ -9,9 +9,9 @@ import {
   View,
 } from 'react-native';
 import { Flag } from '@/components/Flag';
-import { noOutline, useHover } from '@/components/ui';
+import { controlLabelStyle, noOutline, useHover } from '@/components/ui';
 import { COUNTRIES, findCountryByDial, type Country } from '@/lib/countries';
-import { P } from '@/theme';
+import { F, P } from '@/theme';
 
 export function PhoneInput({
   label,
@@ -147,38 +147,32 @@ function CountryRow({
 }
 
 const styles = StyleSheet.create({
-  label: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: P.textMuted,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
+  label: controlLabelStyle,
   row: { flexDirection: 'row', gap: 8 },
   codeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: P.bg,
+    backgroundColor: P.surfaceSunken,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingVertical: 12,
   },
-  code: { color: P.text, fontSize: 15, fontWeight: '600' },
+  code: { color: P.text, fontSize: 15, fontFamily: F.semibold },
   chevron: { color: P.textMuted, fontSize: 11 },
   numberInput: {
     flex: 1,
-    backgroundColor: P.bg,
+    backgroundColor: P.surfaceSunken,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
     color: P.text,
     fontSize: 15,
+    fontFamily: F.body,
   },
 
   overlay: {
@@ -190,7 +184,7 @@ const styles = StyleSheet.create({
   },
   dialog: {
     backgroundColor: P.surface,
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: P.border,
     padding: 20,
@@ -198,17 +192,23 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     maxHeight: '80%',
     gap: 12,
+    shadowColor: '#3A2A14',
+    shadowOpacity: 0.18,
+    shadowRadius: 32,
+    shadowOffset: { width: 0, height: 18 },
+    elevation: 16,
   },
-  dialogTitle: { fontSize: 18, fontWeight: '700', color: P.text, letterSpacing: -0.2 },
+  dialogTitle: { fontSize: 20, color: P.text, fontFamily: F.display, letterSpacing: 0.2 },
   searchInput: {
-    backgroundColor: P.bg,
+    backgroundColor: P.surfaceSunken,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
     color: P.text,
     fontSize: 15,
+    fontFamily: F.body,
   },
   list: { maxHeight: 360 },
   rowItem: {
@@ -219,9 +219,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 10,
   },
-  rowItemActive: { backgroundColor: P.surfaceHover },
-  rowName: { flex: 1, fontSize: 15, color: P.textSub },
-  rowDial: { fontSize: 14, fontWeight: '600', color: P.textMuted },
+  rowItemActive: { backgroundColor: P.goldBg },
+  rowName: { flex: 1, fontSize: 15, color: P.textSub, fontFamily: F.body },
+  rowDial: { fontSize: 14, fontFamily: F.semibold, color: P.textMuted },
   rowDialActive: { color: P.gold },
-  empty: { fontSize: 14, color: P.textMuted, padding: 12 },
+  empty: { fontSize: 14, color: P.textMuted, padding: 12, fontFamily: F.body },
 });

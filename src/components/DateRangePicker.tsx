@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button } from '@/components/ui';
-import { P } from '@/theme';
+import { Button, controlLabelStyle } from '@/components/ui';
+import { F, P } from '@/theme';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
