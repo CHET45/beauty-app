@@ -12,7 +12,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { P } from '@/theme';
+import { F, P } from '@/theme';
 
 // RN's TextStyle has no `outlineStyle`; cast once here to drop the web focus ring.
 export const noOutline = (Platform.OS === 'web'
@@ -68,10 +68,22 @@ export function GoldSwitch(props: {
       onValueChange={props.onValueChange}
       disabled={props.disabled}
       trackColor={{ false: P.inactiveGray, true: P.goldDim }}
-      thumbColor={props.value ? P.gold : P.textMuted}
+      thumbColor={props.value ? P.gold : P.surface}
+      // @ts-expect-error web-only sizing prop
+      activeThumbColor={P.gold}
     />
   );
 }
+
+// Shared label used by Field and the custom select/phone/date triggers.
+export const controlLabelStyle: TextStyle = {
+  fontSize: 11.5,
+  fontFamily: F.semibold,
+  color: P.textMuted,
+  letterSpacing: 0.8,
+  textTransform: 'uppercase',
+  marginBottom: 6,
+};
 
 export function Field(props: {
   label: string;
@@ -87,11 +99,19 @@ export function Field(props: {
   returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
   style?: StyleProp<ViewStyle>;
 }) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={props.style}>
       <Text style={fieldStyles.label}>{props.label}</Text>
       <TextInput
-        style={[fieldStyles.input, props.multiline && fieldStyles.multiline, noOutline]}
+        style={[
+          fieldStyles.input,
+          props.multiline && fieldStyles.multiline,
+          focused && fieldStyles.inputFocused,
+          props.editable === false && fieldStyles.inputDisabled,
+          noOutline,
+        ]}
         value={props.value}
         onChangeText={props.onChangeText}
         placeholder={props.placeholder}
@@ -101,6 +121,8 @@ export function Field(props: {
         secureTextEntry={props.secureTextEntry}
         multiline={props.multiline}
         editable={props.editable ?? true}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onSubmitEditing={props.onSubmitEditing}
         returnKeyType={props.returnKeyType}
       />
@@ -109,27 +131,29 @@ export function Field(props: {
 }
 
 const fieldStyles = StyleSheet.create({
-  label: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: P.textMuted,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
+  label: controlLabelStyle,
   input: {
-    backgroundColor: P.bg,
+    backgroundColor: P.surfaceSunken,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
     color: P.text,
     fontSize: 15,
+    fontFamily: F.body,
+  },
+  inputFocused: {
+    borderColor: P.gold,
+    backgroundColor: P.surface,
+  },
+  inputDisabled: {
+    opacity: 0.55,
   },
   multiline: {
-    minHeight: 80,
+    minHeight: 88,
     textAlignVertical: 'top',
+    paddingTop: 12,
   },
 });
 
@@ -137,8 +161,8 @@ type ButtonVariant = 'primary' | 'ghost' | 'goldGhost' | 'danger' | 'dangerSolid
 
 const variantBox: Record<ButtonVariant, ViewStyle> = {
   primary: { backgroundColor: P.gold, borderColor: P.gold },
-  ghost: { backgroundColor: 'transparent', borderColor: P.border },
-  goldGhost: { backgroundColor: P.goldBg, borderColor: 'rgba(201,169,110,0.35)' },
+  ghost: { backgroundColor: P.surface, borderColor: P.border },
+  goldGhost: { backgroundColor: P.goldBg, borderColor: 'rgba(154,106,60,0.32)' },
   danger: { backgroundColor: 'transparent', borderColor: P.dangerBorder },
   dangerSolid: { backgroundColor: P.danger, borderColor: P.danger },
 };
@@ -146,17 +170,17 @@ const variantBox: Record<ButtonVariant, ViewStyle> = {
 const variantBoxHover: Record<ButtonVariant, ViewStyle> = {
   primary: { backgroundColor: P.goldLight, borderColor: P.goldLight },
   ghost: { backgroundColor: P.surfaceHover, borderColor: P.borderHover },
-  goldGhost: { backgroundColor: 'rgba(201,169,110,0.16)', borderColor: P.gold },
+  goldGhost: { backgroundColor: 'rgba(154,106,60,0.18)', borderColor: P.gold },
   danger: { backgroundColor: P.dangerBg, borderColor: P.danger },
   dangerSolid: { backgroundColor: P.dangerLight, borderColor: P.dangerLight },
 };
 
 const variantText: Record<ButtonVariant, TextStyle> = {
-  primary: { color: P.bg },
+  primary: { color: P.onGold },
   ghost: { color: P.textSub },
   goldGhost: { color: P.gold },
   danger: { color: P.danger },
-  dangerSolid: { color: '#fff' },
+  dangerSolid: { color: P.onGold },
 };
 
 export function Button(props: {
@@ -203,27 +227,27 @@ const buttonStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
+    paddingHorizontal: 20,
+    paddingVertical: 13,
     borderRadius: 12,
     borderWidth: 1,
   },
   compact: {
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 9,
   },
   dim: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   glyph: {
     fontSize: 18,
-    fontWeight: '300',
+    fontFamily: F.medium,
     lineHeight: 20,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 14.5,
+    fontFamily: F.semibold,
     letterSpacing: 0.2,
   },
   labelCompact: {

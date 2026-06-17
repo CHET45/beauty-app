@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useHover } from '@/components/ui';
-import { P } from '@/theme';
+import { controlLabelStyle, useHover } from '@/components/ui';
+import { F, P } from '@/theme';
 
 export type SelectOption = { label: string; value: string };
 
@@ -82,27 +82,20 @@ function OptionRow({
 }
 
 const styles = StyleSheet.create({
-  label: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: P.textMuted,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    marginBottom: 4,
-  },
+  label: controlLabelStyle,
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    backgroundColor: P.bg,
+    backgroundColor: P.surfaceSunken,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
   },
-  triggerText: { flex: 1, color: P.text, fontSize: 15 },
+  triggerText: { flex: 1, color: P.text, fontSize: 15, fontFamily: F.body },
   placeholder: { color: P.textMuted },
   chevron: { color: P.textMuted, fontSize: 11 },
 
@@ -115,7 +108,7 @@ const styles = StyleSheet.create({
   },
   dialog: {
     backgroundColor: P.surface,
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: P.border,
     padding: 20,
@@ -123,8 +116,13 @@ const styles = StyleSheet.create({
     maxWidth: 380,
     maxHeight: '80%',
     gap: 12,
+    shadowColor: '#3A2A14',
+    shadowOpacity: 0.18,
+    shadowRadius: 32,
+    shadowOffset: { width: 0, height: 18 },
+    elevation: 16,
   },
-  dialogTitle: { fontSize: 18, fontWeight: '700', color: P.text, letterSpacing: -0.2 },
+  dialogTitle: { fontSize: 20, color: P.text, fontFamily: F.display, letterSpacing: 0.2 },
   list: { maxHeight: 360 },
   rowItem: {
     flexDirection: 'row',
@@ -135,8 +133,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 10,
   },
-  rowItemActive: { backgroundColor: P.surfaceHover },
-  rowText: { flex: 1, fontSize: 15, color: P.textSub },
-  rowTextActive: { color: P.gold, fontWeight: '600' },
-  check: { color: P.gold, fontSize: 15, fontWeight: '700' },
+  rowItemActive: { backgroundColor: P.goldBg },
+  rowText: { flex: 1, fontSize: 15, color: P.textSub, fontFamily: F.body },
+  rowTextActive: { color: P.gold, fontFamily: F.semibold },
+  check: { color: P.gold, fontSize: 15, fontFamily: F.bold },
 });

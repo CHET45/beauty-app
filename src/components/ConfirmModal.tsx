@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { P } from '@/theme';
+import { F, P } from '@/theme';
 import { Button } from '@/components/ui';
 
 type Tone = 'danger' | 'gold';
@@ -26,7 +26,7 @@ export function ConfirmModal({
   confirmLabel,
   confirmingLabel,
   tone = 'danger',
-  icon = '⚠',
+  icon = '!',
   loading = false,
   error,
   onConfirm,
@@ -75,13 +75,18 @@ const styles = StyleSheet.create({
   },
   dialog: {
     backgroundColor: P.surface,
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
     padding: 32,
     width: '100%',
     maxWidth: 400,
     alignItems: 'center',
     gap: 12,
+    shadowColor: '#3A2A14',
+    shadowOpacity: 0.18,
+    shadowRadius: 32,
+    shadowOffset: { width: 0, height: 18 },
+    elevation: 16,
   },
   dialogDanger: { borderColor: P.dangerBorder },
   dialogGold: { borderColor: 'rgba(201,169,110,0.35)' },
@@ -96,12 +101,12 @@ const styles = StyleSheet.create({
   },
   iconWrapDanger: { backgroundColor: P.dangerBg, borderColor: P.dangerBorder },
   iconWrapGold: { backgroundColor: P.goldBg, borderColor: 'rgba(201,169,110,0.35)' },
-  icon: { fontSize: 24 },
+  icon: { fontSize: 26, fontFamily: F.bold, lineHeight: 32 },
   iconDanger: { color: P.danger },
   iconGold: { color: P.gold },
-  title: { fontSize: 20, fontWeight: '700', color: P.text, letterSpacing: -0.3, textAlign: 'center' },
-  body: { fontSize: 14, color: P.textSub, textAlign: 'center', lineHeight: 22 },
-  error: { fontSize: 13, color: P.danger, textAlign: 'center' },
+  title: { fontSize: 23, color: P.text, fontFamily: F.display, letterSpacing: 0.2, textAlign: 'center' },
+  body: { fontSize: 14, color: P.textSub, textAlign: 'center', lineHeight: 22, fontFamily: F.body },
+  error: { fontSize: 13, color: P.danger, textAlign: 'center', fontFamily: F.medium },
   actions: { flexDirection: 'row', gap: 12, marginTop: 8, width: '100%' },
   btn: { flex: 1 },
 });

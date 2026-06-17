@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import type { ServicePayload } from '@/types/service';
-import { P } from '@/theme';
+import { F, P } from '@/theme';
 import { Button, useHover } from '@/components/ui';
 import { ServiceForm } from './ServiceForm';
 import { useServiceForm } from './useServiceForm';
@@ -109,12 +109,17 @@ const styles = StyleSheet.create({
   },
   sheet: {
     backgroundColor: P.surface,
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: P.borderHover,
+    borderColor: P.border,
     width: '100%',
     maxWidth: 500,
     overflow: 'hidden',
+    shadowColor: '#3A2A14',
+    shadowOpacity: 0.18,
+    shadowRadius: 32,
+    shadowOffset: { width: 0, height: 18 },
+    elevation: 16,
   },
   header: {
     flexDirection: 'row',
@@ -125,19 +130,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: P.border,
   },
-  title: { fontSize: 18, fontWeight: '700', color: P.text, letterSpacing: -0.2 },
-  subtitle: { fontSize: 13, color: P.textMuted, marginTop: 2 },
+  title: { fontSize: 22, color: P.text, fontFamily: F.display, letterSpacing: 0.2 },
+  subtitle: { fontSize: 13, color: P.textMuted, marginTop: 2, fontFamily: F.body },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: P.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   closeBtnHover: { borderColor: P.borderHover, backgroundColor: P.surfaceHover },
-  closeText: { fontSize: 14, color: P.textMuted, fontWeight: '600' },
+  closeText: { fontSize: 14, color: P.textMuted, fontFamily: F.semibold },
   body: { maxHeight: 400 },
   bodyContent: { padding: 24 },
   footer: {
