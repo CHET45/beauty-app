@@ -2,6 +2,7 @@ import React, { type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { P } from '@/theme';
 import { Button } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 
 export function Loading({ label }: { label?: string }) {
   return (
@@ -13,12 +14,17 @@ export function Loading({ label }: { label?: string }) {
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const { t } = useI18n();
   return (
     <View style={styles.center}>
-      <Text style={styles.errorIcon}>⚠</Text>
-      <Text style={styles.title}>Something went wrong</Text>
+      <View style={styles.errorIconWrap}>
+        <Text style={styles.errorIcon}>!</Text>
+      </View>
+      <Text style={styles.title}>{t('common.somethingWrong')}</Text>
       <Text style={styles.muted}>{message}</Text>
-      {onRetry ? <Button label="Try again" variant="ghost" onPress={onRetry} style={styles.action} /> : null}
+      {onRetry ? (
+        <Button label={t('common.tryAgain')} variant="ghost" onPress={onRetry} style={styles.action} />
+      ) : null}
     </View>
   );
 }
@@ -29,14 +35,16 @@ export function EmptyState({
   subtitle,
   action,
 }: {
-  icon?: string;
+  icon?: string | ReactNode;
   title: string;
   subtitle?: string;
   action?: ReactNode;
 }) {
   return (
     <View style={styles.empty}>
-      <Text style={styles.emptyIcon}>{icon}</Text>
+      <View style={styles.emptyIconWrap}>
+        {typeof icon === 'string' ? <Text style={styles.emptyIcon}>{icon}</Text> : icon}
+      </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {subtitle ? <Text style={styles.muted}>{subtitle}</Text> : null}
       {action ? <View style={styles.action}>{action}</View> : null}
@@ -52,11 +60,32 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 60,
   },
-  empty: { alignItems: 'center', paddingVertical: 72, gap: 10 },
-  errorIcon: { fontSize: 32, color: P.danger },
-  emptyIcon: { fontSize: 36, color: P.goldDim, marginBottom: 4 },
-  title: { fontSize: 16, fontWeight: '700', color: P.text },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: P.textSub },
-  muted: { fontSize: 13, color: P.textMuted, textAlign: 'center', maxWidth: 320 },
+  empty: { alignItems: 'center', paddingVertical: 64, gap: 12 },
+  errorIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: P.dangerBg,
+    borderWidth: 1,
+    borderColor: P.dangerBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorIcon: { fontSize: 28, fontWeight: '800', color: P.danger },
+  emptyIconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: P.goldBg,
+    borderWidth: 1,
+    borderColor: 'rgba(126,82,38,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  emptyIcon: { fontSize: 28, color: P.gold },
+  title: { fontSize: 17, fontWeight: '700', color: P.text },
+  emptyTitle: { fontSize: 19, fontWeight: '700', color: P.text, letterSpacing: -0.2 },
+  muted: { fontSize: 15, color: P.textMuted, textAlign: 'center', maxWidth: 340, lineHeight: 20 },
   action: { marginTop: 8 },
 });

@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 import type { ServicePayload } from '@/types/service';
 
 type ServiceFormValues = {
@@ -18,6 +19,7 @@ const EMPTY: ServiceFormValues = {
 };
 
 export function useServiceForm(initial?: Partial<ServiceFormValues>) {
+  const { t } = useI18n();
   const [name, setName] = useState(initial?.name ?? EMPTY.name);
   const [description, setDescription] = useState(initial?.description ?? EMPTY.description);
   const [duration, setDuration] = useState(initial?.duration ?? EMPTY.duration);
@@ -36,17 +38,17 @@ export function useServiceForm(initial?: Partial<ServiceFormValues>) {
 
   const buildPayload = useCallback((): ServicePayload | null => {
     if (!name.trim()) {
-      setError('Enter a service name.');
+      setError(t('form.errName'));
       return null;
     }
     const dur = Number(duration);
     if (!Number.isInteger(dur) || dur < 5) {
-      setError('Duration must be a whole number of at least 5 minutes.');
+      setError(t('form.errDuration'));
       return null;
     }
     const pr = Number(price);
     if (Number.isNaN(pr) || pr < 0) {
-      setError('Price must be a number of at least 0.');
+      setError(t('form.errPrice'));
       return null;
     }
     setError(null);
@@ -57,7 +59,7 @@ export function useServiceForm(initial?: Partial<ServiceFormValues>) {
       price: pr,
       is_active: isActive,
     };
-  }, [name, description, duration, price, isActive]);
+  }, [name, description, duration, price, isActive, t]);
 
   return {
     values: { name, description, duration, price, isActive },

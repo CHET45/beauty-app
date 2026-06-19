@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button } from '@/components/ui';
-import { MONTHS, MONTHS_SHORT } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import { MONTHS_NOMINATIVE, MONTHS_SHORT, WEEKDAYS_MON } from '@/lib/i18n/store';
 import { P } from '@/theme';
-
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 const pad = (n: number) => `${n}`.padStart(2, '0');
 const toKey = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -42,13 +42,16 @@ export function DateRangePicker({
   to,
   onChange,
   style,
+  editorial = false,
 }: {
   label: string;
   from: string;
   to: string;
   onChange: (from: string, to: string) => void;
   style?: object;
+  editorial?: boolean;
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const value = rangeLabel(from, to);
 
@@ -75,12 +78,12 @@ export function DateRangePicker({
 
   return (
     <View style={style}>
-      <Text style={styles.label}>{label}</Text>
-      <Pressable style={styles.trigger} onPress={() => setOpen(true)}>
-        <Text style={[styles.triggerText, !value && styles.triggerPlaceholder]}>
-          {value || 'All dates'}
+      <Text style={[styles.label, editorial && styles.labelEditorial]}>{label}</Text>
+      <Pressable style={[styles.trigger, editorial && styles.triggerEditorial]} onPress={() => setOpen(true)}>
+        <Text style={[styles.triggerText, editorial && styles.triggerTextEditorial, !value && styles.triggerPlaceholder]}>
+          {value || t('appointments.allDates')}
         </Text>
-        <Text style={styles.triggerIcon}>▾</Text>
+        <MaterialCommunityIcons name="calendar-blank-outline" size={21} color={P.textSub} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -91,7 +94,7 @@ export function DateRangePicker({
                 <Text style={styles.navIcon}>‹</Text>
               </Pressable>
               <Text style={styles.monthTitle}>
-                {MONTHS[view.month]} {view.year}
+                {MONTHS_NOMINATIVE[view.month]} {view.year}
               </Text>
               <Pressable style={styles.nav} onPress={() => shiftMonth(1)}>
                 <Text style={styles.navIcon}>›</Text>
@@ -99,8 +102,8 @@ export function DateRangePicker({
             </View>
 
             <View style={styles.weekRow}>
-              {WEEKDAYS.map((w) => (
-                <Text key={w} style={styles.weekday}>{w}</Text>
+              {WEEKDAYS_MON.map((w, i) => (
+                <Text key={`${w}${i}`} style={styles.weekday}>{w}</Text>
               ))}
             </View>
 
@@ -144,14 +147,14 @@ export function DateRangePicker({
 
             <View style={styles.footer}>
               <Button
-                label="Clear"
+                label={t('date.clear')}
                 variant="ghost"
                 compact
                 onPress={() => onChange('', '')}
                 style={styles.footerBtn}
               />
               <Button
-                label="Done"
+                label={t('date.done')}
                 variant="primary"
                 compact
                 onPress={() => setOpen(false)}
@@ -167,27 +170,34 @@ export function DateRangePicker({
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: P.textMuted,
-    letterSpacing: 0.4,
+    fontSize: 14,
+    fontWeight: '700',
+    color: P.textSub,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: P.bg,
+    backgroundColor: P.input,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 13,
   },
   triggerText: { color: P.text, fontSize: 15 },
   triggerPlaceholder: { color: P.textMuted },
-  triggerIcon: { color: P.textMuted, fontSize: 12 },
+  labelEditorial: {
+    fontFamily: 'Georgia',
+    fontSize: 14,
+    letterSpacing: 0.45,
+    textTransform: 'none',
+  },
+  triggerEditorial: { minHeight: 54, borderRadius: 8, paddingVertical: 14 },
+  triggerTextEditorial: { fontFamily: 'Georgia', fontSize: 15 },
 
   overlay: {
     flex: 1,
@@ -198,7 +208,7 @@ const styles = StyleSheet.create({
   },
   dialog: {
     backgroundColor: P.surface,
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: P.border,
     padding: 20,
@@ -212,12 +222,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   nav: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: P.border,
-    backgroundColor: P.bg,
+    backgroundColor: P.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -228,8 +238,8 @@ const styles = StyleSheet.create({
   weekday: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '700',
     color: P.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
@@ -245,10 +255,10 @@ const styles = StyleSheet.create({
   },
   dayInRange: { backgroundColor: P.goldBg, borderRadius: 0 },
   dayEdge: { backgroundColor: P.gold },
-  dayText: { fontSize: 14, fontWeight: '600', color: P.textSub },
+  dayText: { fontSize: 15, fontWeight: '600', color: P.textSub },
   dayTextToday: { color: P.gold },
   dayTextActive: { color: P.gold },
-  dayTextEdge: { color: P.bg },
+  dayTextEdge: { color: P.onPrimary },
 
   footer: { flexDirection: 'row', gap: 10, marginTop: 4 },
   footerBtn: { flex: 1 },

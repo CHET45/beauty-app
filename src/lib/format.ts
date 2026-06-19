@@ -1,17 +1,7 @@
-export const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
-export const MONTHS_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+import { MONTHS, MONTHS_SHORT, WEEKDAYS_SHORT } from '@/lib/i18n/store';
 
 export function formatPrice(price: string | number): string {
-  return `EUR ${Number(price).toFixed(2)}`;
+  return `€${Number(price).toFixed(2)}`;
 }
 
 export function formatDuration(minutes: number): string {

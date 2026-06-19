@@ -1,30 +1,52 @@
+// Light "Quiet Luxury" palette (Stitch aesthetic_neutrality_2).
+// Token names are kept stable from the previous dark theme to limit blast radius;
+// only `input` and `onPrimary` were added for the light "Canvas and Sheet" model.
 export const P = {
-  bg: '#0D0C14',
-  surface: '#161322',
-  surfaceHover: '#1C1830',
-  surfaceEdit: '#201C36',
-  border: '#222038',
-  borderHover: '#3B3460',
-  borderEdit: '#4A3F7A',
-  gold: '#C9A96E',
-  goldLight: '#E0C98E',
-  goldDim: '#5E4E28',
-  goldBg: 'rgba(201,169,110,0.08)',
-  text: '#F0EBE3',
-  textSub: '#9890A8',
-  textMuted: '#5C5468',
-  danger: '#C4647A',
-  dangerLight: '#D97A8E',
-  dangerBg: 'rgba(196,100,122,0.10)',
-  dangerBorder: 'rgba(196,100,122,0.30)',
-  activeGreen: '#7BAD94',
-  activeBg: 'rgba(123,173,148,0.12)',
-  activeBorder: 'rgba(123,173,148,0.25)',
-  info: '#6E92C9',
-  infoBg: 'rgba(110,146,201,0.12)',
-  infoBorder: 'rgba(110,146,201,0.30)',
-  inactiveGray: '#4A4560',
-  inactiveBg: '#110F1C',
-  inactiveBorder: '#2E2845',
-  overlay: 'rgba(8,7,16,0.88)',
+  // Canvas + surfaces (warm beige canvas, white "sheet" cards)
+  bg: '#F6F1E9',
+  surface: '#FFFFFF',
+  surfaceHover: '#FBF7F0',
+  surfaceEdit: '#FDF6EC',
+  input: '#F1EADE', // sunken, "carved" input fill
+  onPrimary: '#FFFFFF', // text/icons on bronze fills
+
+  // Borders (champagne)
+  border: '#E7DFD1',
+  borderHover: '#D5C3B6',
+  borderEdit: '#C9A06A',
+
+  // Primary (warm bronze)
+  gold: '#7E5226',
+  goldLight: '#9A6A3C',
+  goldDim: '#D9C4A4',
+  goldBg: 'rgba(126,82,38,0.09)',
+
+  // Text (graphite / charcoal)
+  text: '#1F1B14',
+  textSub: '#51443B',
+  textMuted: '#837469',
+
+  // Danger / cancelled (muted terracotta-red)
+  danger: '#B3322A',
+  dangerLight: '#C84A3C',
+  dangerBg: 'rgba(179,50,42,0.10)',
+  dangerBorder: 'rgba(179,50,42,0.28)',
+
+  // Success / confirmed (muted sage)
+  activeGreen: '#5F7A5C',
+  activeBg: 'rgba(95,122,92,0.12)',
+  activeBorder: 'rgba(95,122,92,0.28)',
+
+  // Info / completed (muted slate)
+  info: '#586A86',
+  infoBg: 'rgba(88,106,134,0.12)',
+  infoBorder: 'rgba(88,106,134,0.28)',
+
+  // Inactive (greyed warm)
+  inactiveGray: '#A2948A',
+  inactiveBg: '#F0EBE3',
+  inactiveBorder: '#E0D6C8',
+
+  // Modal backdrop (DESIGN.md: semi-transparent dark tint)
+  overlay: 'rgba(44,39,32,0.45)',
 } as const;

@@ -1,12 +1,16 @@
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AdminAuthProvider } from '@/lib/auth-context';
+import { I18nProvider } from '@/lib/i18n';
+import { setupFonts } from '@/lib/fonts';
 import { P } from '@/theme';
 
+setupFonts();
+
 const navTheme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     background: P.bg,
     card: P.bg,
     primary: P.gold,
@@ -17,16 +21,18 @@ const navTheme = {
 
 export default function RootLayout() {
   return (
-    <AdminAuthProvider>
-      <ThemeProvider value={navTheme}>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: P.bg },
-          }}
-        />
-      </ThemeProvider>
-    </AdminAuthProvider>
+    <I18nProvider>
+      <AdminAuthProvider>
+        <ThemeProvider value={navTheme}>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: P.bg },
+            }}
+          />
+        </ThemeProvider>
+      </AdminAuthProvider>
+    </I18nProvider>
   );
 }

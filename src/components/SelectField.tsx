@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SpecialistAvatar } from '@/components/SpecialistAvatar';
 import { useHover } from '@/components/ui';
 import { P } from '@/theme';
 
-export type SelectOption = { label: string; value: string };
+export type SelectOption = {
+  label: string;
+  value: string;
+  avatar?: { name: string; photoUrl?: string | null };
+};
 
 export function SelectField({
   label,
@@ -12,6 +18,7 @@ export function SelectField({
   placeholder = 'All',
   onChange,
   style,
+  editorial = false,
 }: {
   label: string;
   value: string;
@@ -19,18 +26,35 @@ export function SelectField({
   placeholder?: string;
   onChange: (value: string) => void;
   style?: object;
+  editorial?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
 
   return (
     <View style={style}>
-      <Text style={styles.label}>{label}</Text>
-      <Pressable style={styles.trigger} onPress={() => setOpen(true)}>
-        <Text style={[styles.triggerText, !selected && styles.placeholder]} numberOfLines={1}>
+      <Text style={[styles.label, editorial && styles.labelEditorial]}>{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
+        accessibilityState={{ expanded: open }}
+        style={[styles.trigger, editorial && styles.triggerEditorial]}
+        onPress={() => setOpen(true)}
+      >
+        {selected?.avatar ? (
+          <SpecialistAvatar
+            name={selected.avatar.name}
+            photoUrl={selected.avatar.photoUrl}
+            size={28}
+          />
+        ) : null}
+        <Text
+          style={[styles.triggerText, editorial && styles.triggerTextEditorial, !selected && styles.placeholder]}
+          numberOfLines={1}
+        >
           {selected?.label ?? placeholder}
         </Text>
-        <Text style={styles.chevron}>▾</Text>
+        <MaterialCommunityIcons name="chevron-down" size={18} color={P.textMuted} />
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -73,6 +97,13 @@ function OptionRow({
       onPress={onPress}
       style={[styles.rowItem, (active || hovered) && styles.rowItemActive]}
     >
+      {option.avatar ? (
+        <SpecialistAvatar
+          name={option.avatar.name}
+          photoUrl={option.avatar.photoUrl}
+          size={34}
+        />
+      ) : null}
       <Text style={[styles.rowText, active && styles.rowTextActive]} numberOfLines={1}>
         {option.label}
       </Text>
@@ -83,28 +114,35 @@ function OptionRow({
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: P.textMuted,
-    letterSpacing: 0.4,
+    fontSize: 14,
+    fontWeight: '700',
+    color: P.textSub,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    backgroundColor: P.bg,
+    backgroundColor: P.input,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 13,
   },
   triggerText: { flex: 1, color: P.text, fontSize: 15 },
   placeholder: { color: P.textMuted },
-  chevron: { color: P.textMuted, fontSize: 11 },
+  labelEditorial: {
+    fontFamily: 'Georgia',
+    fontSize: 14,
+    letterSpacing: 0.45,
+    textTransform: 'none',
+  },
+  triggerEditorial: { minHeight: 54, borderRadius: 8, paddingVertical: 14 },
+  triggerTextEditorial: { fontFamily: 'Georgia', fontSize: 15 },
 
   overlay: {
     flex: 1,

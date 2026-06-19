@@ -3,7 +3,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -12,6 +11,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { P } from '@/theme';
 
 // RN's TextStyle has no `outlineStyle`; cast once here to drop the web focus ring.
@@ -56,21 +56,89 @@ export function useElementHover() {
   return { ref, hovered };
 }
 
+// Clock icon for durations and booking times across the app — the vector
+// equivalent of the design system's Material Symbols `schedule` glyph.
+export function ClockIcon({ size = 16, color = P.textMuted }: { size?: number; color?: string }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', overflow: 'visible' }}>
+      <MaterialCommunityIcons
+        name="clock-outline"
+        size={size}
+        color={color}
+        style={{ lineHeight: size + 2 }}
+      />
+    </View>
+  );
+}
+
+// People icon for the specialists/team section of the admin nav.
+export function UsersIcon({ size = 18, color = P.textMuted }: { size?: number; color?: string }) {
+  return <MaterialIcons name="groups" size={size} color={color} />;
+}
+
 export function GoldSwitch(props: {
   value: boolean;
   onValueChange: (v: boolean) => void;
   disabled?: boolean;
 }) {
+  const ref = useRef<View>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = ref.current as unknown as HTMLElement | null;
+    if (!node) return;
+
+    const preventSystemGesture = (event: Event) => event.preventDefault();
+    node.addEventListener('contextmenu', preventSystemGesture);
+    node.addEventListener('selectstart', preventSystemGesture);
+    node.addEventListener('dblclick', preventSystemGesture);
+    return () => {
+      node.removeEventListener('contextmenu', preventSystemGesture);
+      node.removeEventListener('selectstart', preventSystemGesture);
+      node.removeEventListener('dblclick', preventSystemGesture);
+    };
+  }, []);
+
   return (
-    <Switch
-      value={props.value}
-      onValueChange={props.onValueChange}
+    <Pressable
+      ref={ref}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: props.value, disabled: props.disabled }}
+      aria-checked={props.value}
+      onPress={() => props.onValueChange(!props.value)}
       disabled={props.disabled}
-      trackColor={{ false: P.inactiveGray, true: P.goldDim }}
-      thumbColor={props.value ? P.gold : P.textMuted}
-    />
+      style={[
+        switchStyles.track,
+        props.value ? switchStyles.trackActive : switchStyles.trackInactive,
+        props.disabled && switchStyles.disabled,
+      ]}
+    >
+      <View style={[switchStyles.thumb, props.value && switchStyles.thumbActive]} />
+    </Pressable>
   );
 }
+
+const switchStyles = StyleSheet.create({
+  track: {
+    width: 44,
+    height: 24,
+    borderRadius: 12,
+    padding: 2,
+    userSelect: 'none',
+  },
+  trackActive: { backgroundColor: P.gold },
+  trackInactive: { backgroundColor: '#EBE1D6' },
+  thumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: P.surface,
+    borderWidth: 1,
+    borderColor: P.borderHover,
+  },
+  thumbActive: { marginLeft: 20, borderColor: P.surface },
+  disabled: { opacity: 0.55 },
+});
 
 export function Field(props: {
   label: string;
@@ -84,13 +152,22 @@ export function Field(props: {
   editable?: boolean;
   onSubmitEditing?: () => void;
   returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
+  editorial?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={props.style}>
-      <Text style={fieldStyles.label}>{props.label}</Text>
+      <Text style={[fieldStyles.label, props.editorial && fieldStyles.labelEditorial]}>{props.label}</Text>
       <TextInput
-        style={[fieldStyles.input, props.multiline && fieldStyles.multiline, noOutline]}
+        style={[
+          fieldStyles.input,
+          props.editorial && fieldStyles.inputEditorial,
+          props.multiline && fieldStyles.multiline,
+          focused && fieldStyles.inputFocused,
+          noOutline,
+        ]}
         value={props.value}
         onChangeText={props.onChangeText}
         placeholder={props.placeholder}
@@ -102,6 +179,8 @@ export function Field(props: {
         editable={props.editable ?? true}
         onSubmitEditing={props.onSubmitEditing}
         returnKeyType={props.returnKeyType}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
       />
     </View>
   );
@@ -109,25 +188,43 @@ export function Field(props: {
 
 const fieldStyles = StyleSheet.create({
   label: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: P.textMuted,
-    letterSpacing: 0.4,
+    fontSize: 14,
+    fontWeight: '700',
+    color: P.textSub,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   input: {
-    backgroundColor: P.bg,
+    backgroundColor: P.input,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 13,
     color: P.text,
     fontSize: 15,
   },
+  labelEditorial: {
+    fontFamily: 'Georgia',
+    fontSize: 14,
+    letterSpacing: 0.45,
+    textTransform: 'none',
+  },
+  inputEditorial: {
+    minHeight: 54,
+    borderRadius: 8,
+    fontFamily: 'Georgia',
+    fontSize: 15,
+    paddingVertical: 14,
+  },
+  // "Light up" on focus: white surface + bronze border (DESIGN.md input rules).
+  inputFocused: {
+    backgroundColor: P.surface,
+    borderColor: P.gold,
+  },
   multiline: {
-    minHeight: 80,
+    minHeight: 88,
     textAlignVertical: 'top',
   },
 });
@@ -136,26 +233,26 @@ type ButtonVariant = 'primary' | 'ghost' | 'goldGhost' | 'danger' | 'dangerSolid
 
 const variantBox: Record<ButtonVariant, ViewStyle> = {
   primary: { backgroundColor: P.gold, borderColor: P.gold },
-  ghost: { backgroundColor: 'transparent', borderColor: P.border },
-  goldGhost: { backgroundColor: P.goldBg, borderColor: 'rgba(201,169,110,0.35)' },
-  danger: { backgroundColor: 'transparent', borderColor: P.dangerBorder },
+  ghost: { backgroundColor: P.surface, borderColor: P.border },
+  goldGhost: { backgroundColor: P.goldBg, borderColor: 'rgba(126,82,38,0.30)' },
+  danger: { backgroundColor: P.surface, borderColor: P.dangerBorder },
   dangerSolid: { backgroundColor: P.danger, borderColor: P.danger },
 };
 
 const variantBoxHover: Record<ButtonVariant, ViewStyle> = {
   primary: { backgroundColor: P.goldLight, borderColor: P.goldLight },
   ghost: { backgroundColor: P.surfaceHover, borderColor: P.borderHover },
-  goldGhost: { backgroundColor: 'rgba(201,169,110,0.16)', borderColor: P.gold },
+  goldGhost: { backgroundColor: 'rgba(126,82,38,0.16)', borderColor: P.gold },
   danger: { backgroundColor: P.dangerBg, borderColor: P.danger },
   dangerSolid: { backgroundColor: P.dangerLight, borderColor: P.dangerLight },
 };
 
 const variantText: Record<ButtonVariant, TextStyle> = {
-  primary: { color: P.bg },
+  primary: { color: P.onPrimary },
   ghost: { color: P.textSub },
   goldGhost: { color: P.gold },
   danger: { color: P.danger },
-  dangerSolid: { color: '#fff' },
+  dangerSolid: { color: P.onPrimary },
 };
 
 export function Button(props: {
@@ -166,8 +263,11 @@ export function Button(props: {
   loading?: boolean;
   loadingLabel?: string;
   leftGlyph?: string;
+  rightGlyph?: string;
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
+  labelStyle?: StyleProp<TextStyle>;
+  glyphStyle?: StyleProp<TextStyle>;
 }) {
   const { hovered, hoverProps } = useHover();
   const variant = props.variant ?? 'ghost';
@@ -175,6 +275,7 @@ export function Button(props: {
   return (
     <Pressable
       {...hoverProps}
+      accessibilityRole="button"
       onPress={props.onPress}
       disabled={props.disabled || props.loading}
       style={[
@@ -187,11 +288,21 @@ export function Button(props: {
       ]}
     >
       {props.leftGlyph ? (
-        <Text style={[buttonStyles.glyph, variantText[variant]]}>{props.leftGlyph}</Text>
+        <Text style={[buttonStyles.glyph, variantText[variant], props.glyphStyle]}>{props.leftGlyph}</Text>
       ) : null}
-      <Text style={[buttonStyles.label, props.compact && buttonStyles.labelCompact, variantText[variant]]}>
+      <Text
+        style={[
+          buttonStyles.label,
+          props.compact && buttonStyles.labelCompact,
+          variantText[variant],
+          props.labelStyle,
+        ]}
+      >
         {props.loading ? props.loadingLabel ?? props.label : props.label}
       </Text>
+      {props.rightGlyph && !props.loading ? (
+        <Text style={[buttonStyles.glyph, variantText[variant], props.glyphStyle]}>{props.rightGlyph}</Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -203,29 +314,29 @@ const buttonStyles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 18,
-    paddingVertical: 11,
+    paddingVertical: 13,
     borderRadius: 12,
     borderWidth: 1,
   },
   compact: {
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
   dim: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   glyph: {
     fontSize: 18,
-    fontWeight: '300',
+    fontWeight: '400',
     lineHeight: 20,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
     letterSpacing: 0.2,
   },
   labelCompact: {
-    fontSize: 13,
+    fontSize: 15,
   },
 });

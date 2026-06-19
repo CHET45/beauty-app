@@ -1,5 +1,6 @@
 import React, { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { P } from '@/theme';
 import { useHover } from '@/components/ui';
 
@@ -37,8 +38,14 @@ export function ScreenHeader({
 function BackButton({ onPress }: { onPress: () => void }) {
   const { hovered, hoverProps } = useHover();
   return (
-    <Pressable {...hoverProps} onPress={onPress} style={[styles.back, hovered && styles.backHover]}>
-      <Text style={styles.backText}>←</Text>
+    <Pressable
+      {...hoverProps}
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      onPress={onPress}
+      style={[styles.back, hovered && styles.backHover]}
+    >
+      <MaterialCommunityIcons name="arrow-left" size={21} color={P.textSub} />
     </Pressable>
   );
 }
@@ -59,7 +66,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: P.goldBg,
     borderWidth: 1,
-    borderColor: 'rgba(201,169,110,0.25)',
+    borderColor: 'rgba(126,82,38,0.18)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -75,8 +82,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   backHover: { borderColor: P.borderHover, backgroundColor: P.surfaceHover },
-  backText: { fontSize: 20, color: P.textSub },
   titles: { flexShrink: 1 },
   title: { fontSize: 26, fontWeight: '800', color: P.text, letterSpacing: -0.5 },
-  sub: { fontSize: 13, color: P.textMuted, marginTop: 1, letterSpacing: 0.2 },
+  sub: { fontSize: 15, color: P.textMuted, marginTop: 1, letterSpacing: 0.2 },
 });

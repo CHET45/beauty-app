@@ -8,9 +8,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Flag } from '@/components/Flag';
 import { noOutline, useHover } from '@/components/ui';
 import { COUNTRIES, findCountryByDial, type Country } from '@/lib/countries';
+import { useI18n } from '@/lib/i18n';
 import { P } from '@/theme';
 
 export function PhoneInput({
@@ -32,6 +34,7 @@ export function PhoneInput({
   onSubmitEditing?: () => void;
   returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
 }) {
+  const { t } = useI18n();
   const [pickerOpen, setPickerOpen] = useState(false);
   const country = findCountryByDial(dialCode);
 
@@ -39,16 +42,21 @@ export function PhoneInput({
     <View>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.row}>
-        <Pressable style={styles.codeButton} onPress={() => setPickerOpen(true)}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('country.select')}
+          style={styles.codeButton}
+          onPress={() => setPickerOpen(true)}
+        >
           {country ? <Flag iso={country.iso} size={20} /> : null}
           <Text style={styles.code}>{dialCode}</Text>
-          <Text style={styles.chevron}>▾</Text>
+          <MaterialCommunityIcons name="chevron-down" size={19} color={P.textSub} />
         </Pressable>
         <TextInput
           style={[styles.numberInput, noOutline]}
           value={number}
           onChangeText={onChangeNumber}
-          placeholder={placeholder ?? '20 000 000'}
+          placeholder={placeholder ?? '26 345 789'}
           placeholderTextColor={P.textMuted}
           keyboardType="phone-pad"
           onSubmitEditing={onSubmitEditing}
@@ -80,6 +88,7 @@ function CountryPicker({
   onClose: () => void;
   onSelect: (country: Country) => void;
 }) {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
 
   const results = useMemo(() => {
@@ -94,12 +103,12 @@ function CountryPicker({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.dialog} onPress={() => {}}>
-          <Text style={styles.dialogTitle}>Select country</Text>
+          <Text style={styles.dialogTitle}>{t('country.select')}</Text>
           <TextInput
             style={[styles.searchInput, noOutline]}
             value={search}
             onChangeText={setSearch}
-            placeholder="Search country or code"
+            placeholder={t('country.search')}
             placeholderTextColor={P.textMuted}
             autoCapitalize="none"
           />
@@ -114,7 +123,7 @@ function CountryPicker({
               />
             ))}
             {results.length === 0 ? (
-              <Text style={styles.empty}>No matches.</Text>
+              <Text style={styles.empty}>{t('country.noMatches')}</Text>
             ) : null}
           </ScrollView>
         </Pressable>
@@ -148,35 +157,34 @@ function CountryRow({
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: P.textMuted,
-    letterSpacing: 0.4,
+    fontSize: 14,
+    fontWeight: '700',
+    color: P.textSub,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   row: { flexDirection: 'row', gap: 8 },
   codeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: P.bg,
+    backgroundColor: P.input,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingVertical: 13,
   },
   code: { color: P.text, fontSize: 15, fontWeight: '600' },
-  chevron: { color: P.textMuted, fontSize: 11 },
   numberInput: {
     flex: 1,
-    backgroundColor: P.bg,
+    backgroundColor: P.input,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 13,
     color: P.text,
     fontSize: 15,
   },
@@ -201,12 +209,12 @@ const styles = StyleSheet.create({
   },
   dialogTitle: { fontSize: 18, fontWeight: '700', color: P.text, letterSpacing: -0.2 },
   searchInput: {
-    backgroundColor: P.bg,
+    backgroundColor: P.input,
     borderWidth: 1,
     borderColor: P.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 13,
     color: P.text,
     fontSize: 15,
   },
@@ -221,7 +229,7 @@ const styles = StyleSheet.create({
   },
   rowItemActive: { backgroundColor: P.surfaceHover },
   rowName: { flex: 1, fontSize: 15, color: P.textSub },
-  rowDial: { fontSize: 14, fontWeight: '600', color: P.textMuted },
+  rowDial: { fontSize: 15, fontWeight: '600', color: P.textMuted },
   rowDialActive: { color: P.gold },
-  empty: { fontSize: 14, color: P.textMuted, padding: 12 },
+  empty: { fontSize: 15, color: P.textMuted, padding: 12 },
 });

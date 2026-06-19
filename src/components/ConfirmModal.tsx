@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { P } from '@/theme';
 import { Button } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 
 type Tone = 'danger' | 'gold';
 
@@ -26,12 +27,13 @@ export function ConfirmModal({
   confirmLabel,
   confirmingLabel,
   tone = 'danger',
-  icon = '⚠',
+  icon = '!',
   loading = false,
   error,
   onConfirm,
   onCancel,
 }: Props) {
+  const { t } = useI18n();
   const danger = tone === 'danger';
 
   return (
@@ -48,7 +50,7 @@ export function ConfirmModal({
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View style={styles.actions}>
-            <Button label="Cancel" variant="ghost" onPress={onCancel} disabled={loading} style={styles.btn} />
+            <Button label={t('common.cancel')} variant="ghost" onPress={onCancel} disabled={loading} style={styles.btn} />
             <Button
               label={confirmLabel}
               variant={danger ? 'dangerSolid' : 'primary'}
@@ -75,7 +77,7 @@ const styles = StyleSheet.create({
   },
   dialog: {
     backgroundColor: P.surface,
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
     padding: 32,
     width: '100%',
@@ -84,7 +86,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   dialogDanger: { borderColor: P.dangerBorder },
-  dialogGold: { borderColor: 'rgba(201,169,110,0.35)' },
+  dialogGold: { borderColor: 'rgba(126,82,38,0.30)' },
   iconWrap: {
     width: 56,
     height: 56,
@@ -95,13 +97,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   iconWrapDanger: { backgroundColor: P.dangerBg, borderColor: P.dangerBorder },
-  iconWrapGold: { backgroundColor: P.goldBg, borderColor: 'rgba(201,169,110,0.35)' },
-  icon: { fontSize: 24 },
+  iconWrapGold: { backgroundColor: P.goldBg, borderColor: 'rgba(126,82,38,0.30)' },
+  icon: { fontSize: 26, fontWeight: '800' },
   iconDanger: { color: P.danger },
   iconGold: { color: P.gold },
   title: { fontSize: 20, fontWeight: '700', color: P.text, letterSpacing: -0.3, textAlign: 'center' },
-  body: { fontSize: 14, color: P.textSub, textAlign: 'center', lineHeight: 22 },
-  error: { fontSize: 13, color: P.danger, textAlign: 'center' },
+  body: { fontSize: 15, color: P.textSub, textAlign: 'center', lineHeight: 22 },
+  error: { fontSize: 15, color: P.danger, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 12, marginTop: 8, width: '100%' },
   btn: { flex: 1 },
 });

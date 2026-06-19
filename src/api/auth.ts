@@ -1,3 +1,4 @@
+import type { AdminUser } from '@/types/user';
 import { adminFetch, publicFetch } from './client';
 
 export async function adminLogin(email: string, password: string): Promise<string> {
@@ -6,6 +7,11 @@ export async function adminLogin(email: string, password: string): Promise<strin
     body: { email, password },
   });
   return json.token;
+}
+
+export async function fetchAdminUser(): Promise<AdminUser> {
+  const json = await adminFetch<{ data: AdminUser }>('/me');
+  return json.data;
 }
 
 export async function adminLogout(): Promise<void> {

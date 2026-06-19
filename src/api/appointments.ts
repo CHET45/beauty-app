@@ -5,12 +5,17 @@ import { adminFetch, publicFetch } from './client';
 type SlotsResponse = {
   date: string;
   service: Service;
+  specialist_id: number | null;
   slots: Slot[];
 };
 
-export async function fetchAvailableSlots(serviceId: number, date: string): Promise<SlotsResponse> {
+export async function fetchAvailableSlots(
+  serviceId: number,
+  date: string,
+  specialistId?: number | null,
+): Promise<SlotsResponse> {
   const json = await publicFetch<{ data: SlotsResponse }>('/available-slots', {
-    query: { service_id: serviceId, date },
+    query: { service_id: serviceId, date, specialist_id: specialistId ?? undefined },
   });
   return json.data;
 }
@@ -33,20 +38,9 @@ export async function fetchAppointmentsByPhone(
   return json.data;
 }
 
-export type AppointmentFilters = {
-  date?: string;
-  date_from?: string;
-  date_to?: string;
-  status?: string;
-  phone?: string;
-  name?: string;
-  service_id?: number;
-  sort?: string;
-  direction?: string;
-};
-
-export async function fetchAppointments(filters: AppointmentFilters = {}): Promise<Appointment[]> {
-  const json = await adminFetch<{ data: Appointment[] }>('/appointments', { query: filters });
+// Returns every appointment; the admin app filters and sorts client-side.
+export async function fetchAppointments(): Promise<Appointment[]> {
+  const json = await adminFetch<{ data: Appointment[] }>('/appointments');
   return json.data;
 }
 
@@ -54,6 +48,19 @@ export async function updateAppointmentStatus(id: number, status: AppointmentSta
   const json = await adminFetch<{ data: Appointment }>(`/appointments/${id}/status`, {
     method: 'PATCH',
     body: { status },
+  });
+  return json.data;
+}
+
+// Admin assignment may deliberately choose an active specialist outside the
+// normal service list; the public booking flow remains service-restricted.
+export async function updateAppointmentSpecialist(
+  id: number,
+  specialistId: number | null,
+): Promise<Appointment> {
+  const json = await adminFetch<{ data: Appointment }>(`/appointments/${id}`, {
+    method: 'PATCH',
+    body: { specialist_id: specialistId },
   });
   return json.data;
 }

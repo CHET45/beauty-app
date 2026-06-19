@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, SafeAreaView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import {
+  FlatList,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { fetchAppointmentsByPhone } from '@/api/appointments';
 import { AppointmentCard } from '@/components/AppointmentCard';
 import { PhoneInput } from '@/components/PhoneInput';
-import { ScreenHeader } from '@/components/ScreenHeader';
+import { PublicHeader } from '@/components/PublicHeader';
 import { EmptyState, ErrorState, Loading } from '@/components/StateView';
-import { Button } from '@/components/ui';
+import { Button, ClockIcon } from '@/components/ui';
 import { DEFAULT_DIAL, splitPhone } from '@/lib/countries';
-import { useSafeBack } from '@/lib/navigation';
+import { useI18n } from '@/lib/i18n';
+import { isValidPhoneNumber } from '@/lib/phone';
 import { P } from '@/theme';
 import type { Appointment } from '@/types/appointment';
 
 export default function MyBookingsScreen() {
-  const goBack = useSafeBack();
+  const router = useRouter();
+  const { t } = useI18n();
   const params = useLocalSearchParams<{ phone?: string }>();
 
   const [dialCode, setDialCode] = useState(() => splitPhone(params.phone ?? '').dial || DEFAULT_DIAL);
@@ -23,25 +31,32 @@ export default function MyBookingsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
-  const search = useCallback(async (dial: string, number: string) => {
-    const trimmed = number.trim();
-    if (!trimmed) {
-      setError('Enter your phone number.');
-      return;
-    }
+  const search = useCallback(
+    async (dial: string, number: string) => {
+      const trimmed = number.trim();
+      if (!trimmed) {
+        setError(t('mybookings.errPhone'));
+        return;
+      }
+      if (!isValidPhoneNumber(dial, trimmed)) {
+        setError(t('mybookings.errPhoneInvalid'));
+        return;
+      }
 
-    setIsLoading(true);
-    setError(null);
-    setHasSearched(true);
+      setIsLoading(true);
+      setError(null);
+      setHasSearched(true);
 
-    try {
-      setAppointments(await fetchAppointmentsByPhone(trimmed, dial));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load bookings.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+      try {
+        setAppointments(await fetchAppointmentsByPhone(trimmed, dial));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : t('mybookings.loadError'));
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     if (params.phone) {
@@ -54,82 +69,98 @@ export default function MyBookingsScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.inner}>
-        <ScreenHeader
-          title="My bookings"
-          subtitle="Search by phone number"
-          onBack={goBack}
-        />
+      <PublicHeader
+        right={
+          <Button label={t('common.services')} variant="ghost" compact onPress={() => router.replace('/')} />
+        }
+      />
 
-        <View style={styles.searchCard}>
-          <PhoneInput
-            label="Phone"
-            dialCode={dialCode}
-            number={phone}
-            onChangeDialCode={setDialCode}
-            onChangeNumber={setPhone}
-            placeholder="20 000 000"
-            returnKeyType="search"
-            onSubmitEditing={() => search(dialCode, phone)}
-          />
-          <Button
-            label="Find bookings"
-            variant="primary"
-            onPress={() => search(dialCode, phone)}
-            loading={isLoading}
-            loadingLabel="Searching..."
-          />
-        </View>
+      <FlatList
+        data={hasSearched && !isLoading && !error ? appointments : []}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListHeaderComponent={
+          <View>
+            <View style={styles.hero}>
+              <Text style={styles.heroTitle}>{t('mybookings.title')}</Text>
+              <Text style={styles.heroSubtitle}>{t('mybookings.subtitle')}</Text>
+            </View>
 
-        {isLoading ? (
-          <Loading label="Loading bookings..." />
-        ) : error ? (
-          <ErrorState message={error} onRetry={() => search(dialCode, phone)} />
-        ) : hasSearched ? (
-          <FlatList
-            data={appointments}
-            keyExtractor={(item) => item.id.toString()}
-            contentContainerStyle={styles.list}
-            showsVerticalScrollIndicator={false}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
-            ListEmptyComponent={
-              <EmptyState
-                title="No bookings found"
-                subtitle="There are no bookings for this number yet. Check the number or book a service."
+            <View style={styles.searchCard}>
+              <View style={styles.phoneWrap}>
+                <PhoneInput
+                  label={t('book.phone')}
+                  dialCode={dialCode}
+                  number={phone}
+                  onChangeDialCode={setDialCode}
+                  onChangeNumber={setPhone}
+                  placeholder="26 345 789"
+                  returnKeyType="search"
+                  onSubmitEditing={() => search(dialCode, phone)}
+                />
+              </View>
+              <Button
+                label={t('mybookings.find')}
+                variant="primary"
+                onPress={() => search(dialCode, phone)}
+                loading={isLoading}
+                loadingLabel={t('mybookings.searching')}
+                style={styles.findButton}
               />
-            }
-            renderItem={({ item }) => <AppointmentCard appointment={item} />}
-          />
-        ) : (
-          <Text style={styles.hint}>
-            Enter the phone number you used for booking to see your appointments.
-          </Text>
-        )}
-      </View>
+            </View>
+
+            {isLoading ? <Loading label={t('mybookings.loading')} /> : null}
+            {!isLoading && error ? (
+              <ErrorState message={error} onRetry={() => search(dialCode, phone)} />
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={
+          hasSearched && !isLoading && !error ? (
+            <EmptyState
+              icon={<ClockIcon size={28} color={P.gold} />}
+              title={t('mybookings.emptyTitle')}
+              subtitle={t('mybookings.emptySubtitle')}
+            />
+          ) : null
+        }
+        renderItem={({ item }) => <AppointmentCard appointment={item} />}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: P.bg },
-  inner: {
-    flex: 1,
+  list: {
     width: '100%',
-    maxWidth: 820,
+    maxWidth: 760,
     alignSelf: 'center',
     paddingHorizontal: 24,
-    paddingTop: 32,
+    paddingTop: 36,
+    paddingBottom: 48,
   },
+  hero: { alignItems: 'center', gap: 10, marginBottom: 24 },
+  heroTitle: { fontSize: 30, fontWeight: '800', color: P.gold, letterSpacing: -0.5, textAlign: 'center' },
+  heroSubtitle: { fontSize: 15, color: P.textSub, lineHeight: 22, textAlign: 'center', maxWidth: 460 },
+
   searchCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
     backgroundColor: P.surface,
     borderWidth: 1,
     borderColor: P.border,
     borderRadius: 16,
     padding: 20,
-    gap: 14,
+    columnGap: 12,
+    rowGap: 14,
     marginBottom: 16,
   },
-  list: { paddingBottom: 48 },
+  phoneWrap: { flexGrow: 1, flexShrink: 1, flexBasis: 430, minWidth: 240 },
+  findButton: { flexGrow: 1, flexBasis: 150, minWidth: 150 },
+
   separator: { height: 12 },
-  hint: { fontSize: 14, color: P.textMuted, lineHeight: 21, paddingHorizontal: 4 },
 });

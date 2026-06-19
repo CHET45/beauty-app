@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Field, GoldSwitch } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 import { P } from '@/theme';
 import type { ServiceForm as ServiceFormController } from './useServiceForm';
 
@@ -9,30 +10,31 @@ export function ServiceForm(props: {
   disabled?: boolean;
   activeHint?: string;
 }) {
+  const { t } = useI18n();
   const { values, set, error } = props.form;
 
   return (
     <View style={styles.root}>
       <Field
-        label="Name"
+        label={t('form.name')}
         value={values.name}
         onChangeText={set.name}
-        placeholder="Example: Women's haircut"
+        placeholder={t('form.namePlaceholder')}
         editable={!props.disabled}
       />
 
       <Field
-        label="Description"
+        label={t('form.description')}
         value={values.description}
         onChangeText={set.description}
-        placeholder="Short service description (optional)"
+        placeholder={t('form.descriptionPlaceholder')}
         multiline
         editable={!props.disabled}
       />
 
       <View style={styles.row}>
         <Field
-          label="Duration (min)"
+          label={t('form.duration')}
           value={values.duration}
           onChangeText={set.duration}
           placeholder="60"
@@ -42,7 +44,7 @@ export function ServiceForm(props: {
         />
         <View style={styles.gap} />
         <Field
-          label="Price (EUR)"
+          label={t('form.price')}
           value={values.price}
           onChangeText={set.price}
           placeholder="0.00"
@@ -54,7 +56,7 @@ export function ServiceForm(props: {
 
       <View style={styles.toggleRow}>
         <View style={styles.toggleLabelWrap}>
-          <Text style={styles.toggleLabel}>Active</Text>
+          <Text style={styles.toggleLabel}>{t('form.active')}</Text>
           {props.activeHint ? (
             <Text style={styles.toggleHint}>{props.activeHint}</Text>
           ) : null}
@@ -87,27 +89,31 @@ const styles = StyleSheet.create({
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 12,
     paddingVertical: 2,
   },
   toggleLabelWrap: {
     gap: 1,
+    flexShrink: 1,
   },
   toggleLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: P.textMuted,
-    letterSpacing: 0.4,
+    fontSize: 14,
+    fontWeight: '700',
+    color: P.textSub,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   toggleHint: {
-    fontSize: 12,
+    fontSize: 15,
     color: P.textMuted,
     textTransform: 'none',
     letterSpacing: 0,
+    fontWeight: '400',
   },
   error: {
-    fontSize: 13,
+    fontSize: 15,
     color: P.danger,
+    fontWeight: '600',
   },
 });

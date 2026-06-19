@@ -12,6 +12,7 @@ import {
 import type { ServicePayload } from '@/types/service';
 import { P } from '@/theme';
 import { Button, useHover } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
 import { ServiceForm } from './ServiceForm';
 import { useServiceForm } from './useServiceForm';
 
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function AddModal({ visible, onClose, onSubmit }: Props) {
+  const { t } = useI18n();
   const form = useServiceForm();
   const [isCreating, setIsCreating] = useState(false);
   const close = useHover();
@@ -39,7 +41,7 @@ export function AddModal({ visible, onClose, onSubmit }: Props) {
       await onSubmit(payload);
       handleClose();
     } catch (e) {
-      form.setError(e instanceof Error ? e.message : 'Failed to create service.');
+      form.setError(e instanceof Error ? e.message : t('form.createError'));
     } finally {
       setIsCreating(false);
     }
@@ -56,8 +58,8 @@ export function AddModal({ visible, onClose, onSubmit }: Props) {
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>New service</Text>
-              <Text style={styles.subtitle}>Add it to the salon catalog</Text>
+              <Text style={styles.title}>{t('services.newTitle')}</Text>
+              <Text style={styles.subtitle}>{t('services.newSubtitle')}</Text>
             </View>
             <Pressable
               {...close.hoverProps}
@@ -77,19 +79,19 @@ export function AddModal({ visible, onClose, onSubmit }: Props) {
             <ServiceForm
               form={form}
               disabled={isCreating}
-              activeHint="Visible to customers immediately"
+              activeHint={t('services.activeHint')}
             />
           </ScrollView>
 
           <View style={styles.footer}>
-            <Button label="Cancel" variant="ghost" onPress={handleClose} disabled={isCreating} style={styles.cancel} />
+            <Button label={t('common.cancel')} variant="ghost" onPress={handleClose} disabled={isCreating} style={styles.cancel} />
             <Button
-              label="Create"
+              label={t('common.create')}
               variant="primary"
               onPress={handleSubmit}
               disabled={isCreating}
               loading={isCreating}
-              loadingLabel="Creating..."
+              loadingLabel={t('common.creating')}
               style={styles.create}
             />
           </View>
@@ -126,7 +128,7 @@ const styles = StyleSheet.create({
     borderBottomColor: P.border,
   },
   title: { fontSize: 18, fontWeight: '700', color: P.text, letterSpacing: -0.2 },
-  subtitle: { fontSize: 13, color: P.textMuted, marginTop: 2 },
+  subtitle: { fontSize: 15, color: P.textMuted, marginTop: 2 },
   closeBtn: {
     width: 32,
     height: 32,
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   closeBtnHover: { borderColor: P.borderHover, backgroundColor: P.surfaceHover },
-  closeText: { fontSize: 14, color: P.textMuted, fontWeight: '600' },
+  closeText: { fontSize: 15, color: P.textMuted, fontWeight: '600' },
   body: { maxHeight: 400 },
   bodyContent: { padding: 24 },
   footer: {
